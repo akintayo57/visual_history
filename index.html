@@ -3,230 +3,342 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Visual History — Coming Soon</title>
+    <title>Visual History — Guyana Interactive Historical Map (CARICOM Atlas)</title>
     <meta
       name="description"
-      content="Visual History — Stories, timelines, and visual archives illuminating how moments shaped the world. Coming soon."
+      content="Visual History — An interactive historical atlas of CARICOM territories, beginning with Guyana and its ten official municipalities."
     />
-    <meta property="og:title" content="Visual History — Coming Soon" />
+    <meta property="og:title" content="Visual History — CARICOM Historical Atlas: Guyana" />
     <meta
       property="og:description"
-      content="Stories, timelines, and visual archives illuminating how moments shaped the world. Coming soon."
+      content="Explore an interactive map of Guyana's ten towns and cities — the starting point for a visual history atlas across CARICOM territories."
     />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+      crossorigin=""
     />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <div class="page-shell">
-      <header class="site-header">
-        <a class="brand-mark" href="./" aria-label="Visual History Home">
-          <svg
-            class="brand-emblem"
-            viewBox="0 0 28 28"
-            fill="none"
-            aria-hidden="true"
-          >
-            <circle
-              cx="14"
-              cy="14"
-              r="11.5"
-              stroke="currentColor"
-              stroke-width="1.25"
-            />
-            <circle
-              cx="14"
-              cy="14"
-              r="5.5"
-              stroke="currentColor"
-              stroke-width="1.25"
-            />
-            <line
-              x1="14"
-              y1="1.5"
-              x2="14"
-              y2="26.5"
-              stroke="currentColor"
-              stroke-width="1.1"
-            />
-            <line
-              x1="1.5"
-              y1="14"
-              x2="26.5"
-              y2="14"
-              stroke="currentColor"
-              stroke-width="1.1"
-            />
-          </svg>
-          <span class="brand-label">Visual History</span>
-        </a>
-
-        <button
-          type="button"
-          id="theme-toggle"
-          class="theme-toggle"
-          aria-pressed="false"
-          aria-label="Switch color theme"
-        >
-          <span class="theme-dot" aria-hidden="true"></span>
-          <span id="theme-toggle-label">Darkroom</span>
-        </button>
-      </header>
-
-      <main class="hero">
-        <p class="eyebrow">Edition 01 &mdash; In Preparation</p>
-        <h1 class="hero-title">Visual History</h1>
-        <p class="hero-subtitle">Coming Soon</p>
-        <p class="hero-lead">
-          A curated space for timelines, historical photography, maps, and
-          visual storytelling. We are assembling the first collection and will
-          open the archive shortly.
-        </p>
-
-        <section
-          class="folio"
-          aria-label="Preview of upcoming Visual History themes"
-        >
-          <div class="folio-header">
-            <span class="folio-caption-label">Curatorial Scope</span>
-            <div class="plate-tabs" role="tablist" aria-label="Collection chapters">
-              <button
-                type="button"
-                id="tab-timelines"
-                class="plate-tab"
-                role="tab"
-                aria-selected="true"
-                aria-controls="plate-panel"
-                data-plate="timelines"
-              >
-                I. Timelines
-              </button>
-              <button
-                type="button"
-                id="tab-cartography"
-                class="plate-tab"
-                role="tab"
-                aria-selected="false"
-                aria-controls="plate-panel"
-                data-plate="cartography"
-              >
-                II. Cartography
-              </button>
-              <button
-                type="button"
-                id="tab-archives"
-                class="plate-tab"
-                role="tab"
-                aria-selected="false"
-                aria-controls="plate-panel"
-                data-plate="archives"
-              >
-                III. Archives
-              </button>
+    <div class="atlas-app">
+      <!-- Top Atlas Bar -->
+      <header class="atlas-header">
+        <div class="header-brand">
+          <a class="brand-mark" href="./" aria-label="Visual History Home">
+            <svg
+              class="brand-emblem"
+              viewBox="0 0 28 28"
+              fill="none"
+              aria-hidden="true"
+            >
+              <circle cx="14" cy="14" r="11.5" stroke="currentColor" stroke-width="1.25" />
+              <circle cx="14" cy="14" r="5.5" stroke="currentColor" stroke-width="1.25" />
+              <line x1="14" y1="1.5" x2="14" y2="26.5" stroke="currentColor" stroke-width="1.1" />
+              <line x1="1.5" y1="14" x2="26.5" y2="14" stroke="currentColor" stroke-width="1.1" />
+            </svg>
+            <div class="brand-text">
+              <span class="brand-label">Visual History</span>
+              <span class="brand-sub">CARICOM Historical Atlas</span>
             </div>
-          </div>
-
-          <div
-            id="plate-panel"
-            class="folio-body"
-            role="tabpanel"
-            aria-labelledby="tab-timelines"
-          >
-            <div id="plate-copy" class="plate-copy">
-              <p id="plate-kicker" class="plate-kicker">Plate 01 / Chronology</p>
-              <h2 id="plate-heading" class="plate-heading">
-                Turning Points in Sequence
-              </h2>
-              <p id="plate-description" class="plate-description">
-                Visual chronologies connecting cause, context, and consequence
-                across eras so complex histories can be read at a glance.
-              </p>
-            </div>
-
-            <div class="plate-figure" aria-hidden="true">
-              <svg viewBox="0 0 120 120" fill="none">
-                <circle
-                  cx="60"
-                  cy="60"
-                  r="52"
-                  stroke="currentColor"
-                  stroke-opacity="0.28"
-                  stroke-width="1"
-                />
-                <g id="plate-ring" class="plate-ring">
-                  <circle
-                    cx="60"
-                    cy="60"
-                    r="38"
-                    stroke="currentColor"
-                    stroke-opacity="0.45"
-                    stroke-width="1"
-                    stroke-dasharray="3 4"
-                  />
-                  <line
-                    x1="60"
-                    y1="8"
-                    x2="60"
-                    y2="112"
-                    stroke="currentColor"
-                    stroke-opacity="0.24"
-                    stroke-width="1"
-                  />
-                  <line
-                    x1="8"
-                    y1="60"
-                    x2="112"
-                    y2="60"
-                    stroke="currentColor"
-                    stroke-opacity="0.24"
-                    stroke-width="1"
-                  />
-                  <circle
-                    cx="60"
-                    cy="22"
-                    r="3.2"
-                    fill="currentColor"
-                    class="plate-accent"
-                  />
-                </g>
-                <circle
-                  cx="60"
-                  cy="60"
-                  r="14"
-                  class="plate-accent"
-                  stroke-width="1.4"
-                />
-                <circle cx="60" cy="60" r="2.5" fill="currentColor" />
-              </svg>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer class="site-footer">
-        <span class="footer-meta">
-          &copy; <span id="current-year">2026</span> Visual History
-        </span>
-        <div class="footer-links">
-          <a
-            id="repo-link"
-            class="footer-link"
-            href="https://github.com/akintayo57/visual_history"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            GitHub Repository
           </a>
         </div>
-      </footer>
+
+        <nav class="territory-nav" aria-label="CARICOM territories">
+          <ul id="territory-list" class="territory-list"></ul>
+        </nav>
+
+        <div class="header-actions">
+          <button
+            type="button"
+            id="theme-toggle"
+            class="control-btn"
+            aria-pressed="false"
+            aria-label="Switch color theme"
+          >
+            <span class="theme-dot" aria-hidden="true"></span>
+            <span id="theme-toggle-label">Darkroom</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Split Workspace -->
+      <div class="atlas-workspace">
+        <!-- Left Gazetteer & Dossier Rail -->
+        <aside class="atlas-sidebar" aria-label="Guyana towns and cities gazetteer">
+          <div class="sidebar-intro">
+            <p class="eyebrow">Volume I &mdash; CARICOM Atlas</p>
+            <h1 class="territory-title">Guyana</h1>
+            <p class="territory-subtitle">
+              Starting layer showing all ten official municipalities across the
+              historic counties of Essequibo, Demerara, and Berbice.
+            </p>
+          </div>
+
+          <!-- Directory View (List + Filters) -->
+          <div id="directory-view" class="directory-view">
+            <div class="filter-bar">
+              <div
+                id="county-filters"
+                class="county-filters"
+                role="group"
+                aria-label="Filter by historic county"
+              >
+                <button
+                  type="button"
+                  id="filter-all"
+                  class="filter-chip is-active"
+                  data-county="All"
+                  aria-pressed="true"
+                >
+                  All <span class="chip-count">10</span>
+                </button>
+                <button
+                  type="button"
+                  id="filter-essequibo"
+                  class="filter-chip"
+                  data-county="Essequibo"
+                  aria-pressed="false"
+                >
+                  Essequibo <span class="chip-count">5</span>
+                </button>
+                <button
+                  type="button"
+                  id="filter-berbice"
+                  class="filter-chip"
+                  data-county="Berbice"
+                  aria-pressed="false"
+                >
+                  Berbice <span class="chip-count">3</span>
+                </button>
+                <button
+                  type="button"
+                  id="filter-demerara"
+                  class="filter-chip"
+                  data-county="Demerara"
+                  aria-pressed="false"
+                >
+                  Demerara <span class="chip-count">2</span>
+                </button>
+              </div>
+
+              <div class="search-wrap">
+                <label class="sr-only" for="place-search">Search Guyana towns and cities</label>
+                <input
+                  id="place-search"
+                  class="search-input"
+                  type="search"
+                  placeholder="Filter by town, region, or history..."
+                  autocomplete="off"
+                />
+              </div>
+            </div>
+
+            <div class="gazetteer-meta">
+              <span id="results-count" class="results-count">10 municipalities</span>
+              <span class="results-hint">Select a place to inspect</span>
+            </div>
+
+            <ul id="places-list" class="places-list" aria-label="Towns and cities in Guyana"></ul>
+          </div>
+
+          <!-- Location Dossier View (Shown when a town/city is selected) -->
+          <section
+            id="dossier-view"
+            class="dossier-view"
+            aria-label="Selected location details"
+            hidden
+          >
+            <div class="dossier-nav">
+              <button type="button" id="dossier-back" class="text-btn">
+                &larr; All Municipalities
+              </button>
+              <div class="dossier-stepper">
+                <button
+                  type="button"
+                  id="dossier-prev"
+                  class="step-btn"
+                  aria-label="Previous municipality"
+                  title="Previous municipality"
+                >
+                  &lsaquo;
+                </button>
+                <span id="dossier-index" class="step-index">1 / 10</span>
+                <button
+                  type="button"
+                  id="dossier-next"
+                  class="step-btn"
+                  aria-label="Next municipality"
+                  title="Next municipality"
+                >
+                  &rsaquo;
+                </button>
+              </div>
+            </div>
+
+            <div class="dossier-content">
+              <div class="dossier-header">
+                <p id="dossier-kicker" class="dossier-kicker"></p>
+                <h2 id="dossier-name" class="dossier-name"></h2>
+                <p id="dossier-summary" class="dossier-summary"></p>
+              </div>
+
+              <dl class="dossier-specs">
+                <div class="spec-item">
+                  <dt>Historic County</dt>
+                  <dd id="dossier-county"></dd>
+                </div>
+                <div class="spec-item">
+                  <dt>Municipal Status</dt>
+                  <dd id="dossier-charter"></dd>
+                </div>
+                <div class="spec-item">
+                  <dt>Admin. Region</dt>
+                  <dd id="dossier-region"></dd>
+                </div>
+                <div class="spec-item">
+                  <dt>Coordinates</dt>
+                  <dd id="dossier-coords" class="mono-val"></dd>
+                </div>
+              </dl>
+
+              <div class="dossier-section">
+                <h3 class="section-heading">Setting</h3>
+                <p id="dossier-geography" class="section-copy"></p>
+              </div>
+
+              <div class="dossier-section">
+                <h3 class="section-heading">Historical Context</h3>
+                <p id="dossier-history" class="section-copy"></p>
+              </div>
+
+              <div class="dossier-section">
+                <h3 class="section-heading">Notable Heritage &amp; Future Pin Seeds</h3>
+                <ul id="dossier-landmarks" class="landmarks-list"></ul>
+              </div>
+
+              <div class="dossier-actions">
+                <button type="button" id="dossier-zoom" class="primary-btn">
+                  Zoom Closer
+                </button>
+                <button type="button" id="dossier-reset" class="secondary-btn">
+                  Full Country View
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <footer class="sidebar-footer">
+            <span class="footer-note">Starting Placeholder &middot; More historical layers coming</span>
+            <a
+              id="repo-link"
+              class="footer-link"
+              href="https://github.com/akintayo57/visual_history"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub
+            </a>
+          </footer>
+        </aside>
+
+        <!-- Interactive Map Container -->
+        <main class="map-stage" aria-label="Interactive map of Guyana">
+          <div id="guyana-map" class="guyana-map"></div>
+
+          <!-- Top-Right Map Controls -->
+          <div class="map-toolbar" role="toolbar" aria-label="Map display controls">
+            <div class="segmented-control" role="group" aria-label="Basemap style">
+              <button
+                type="button"
+                id="layer-atlas"
+                class="seg-btn is-active"
+                data-basemap="atlas"
+                aria-pressed="true"
+              >
+                Atlas
+              </button>
+              <button
+                type="button"
+                id="layer-satellite"
+                class="seg-btn"
+                data-basemap="satellite"
+                aria-pressed="false"
+              >
+                Satellite
+              </button>
+            </div>
+            <button
+              type="button"
+              id="toggle-labels"
+              class="map-tool-btn is-active"
+              aria-pressed="true"
+              title="Toggle place labels"
+            >
+              Labels
+            </button>
+            <button
+              type="button"
+              id="reset-map-btn"
+              class="map-tool-btn"
+              title="Reset view to all of Guyana"
+            >
+              Reset View
+            </button>
+          </div>
+
+          <!-- Bottom-Left Cartographic Legend & Live Coordinates -->
+          <div class="map-overlay-bottom">
+            <div class="map-legend" aria-label="Map symbol legend">
+              <span class="legend-item">
+                <span class="legend-swatch swatch-capital" aria-hidden="true"></span>
+                Capital City
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch swatch-town" aria-hidden="true"></span>
+                Official Town
+              </span>
+            </div>
+            <div id="coord-readout" class="coord-readout" aria-live="off">
+              6.801&deg; N, 58.155&deg; W
+            </div>
+          </div>
+
+          <!-- Planned CARICOM Territory Notice Toast -->
+          <div
+            id="territory-toast"
+            class="territory-toast"
+            role="status"
+            aria-live="polite"
+            hidden
+          >
+            <span id="territory-toast-text"></span>
+            <button
+              type="button"
+              id="territory-toast-close"
+              class="toast-close"
+              aria-label="Dismiss notice"
+            >
+              &times;
+            </button>
+          </div>
+        </main>
+      </div>
     </div>
 
-    <script src="./script.js" defer></script>
+    <script
+      src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
+      crossorigin=""
+    ></script>
+    <script src="./data/guyana-places.js"></script>
+    <script src="./script.js"></script>
   </body>
 </html>
