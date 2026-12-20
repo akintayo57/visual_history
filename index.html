@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Visual History — Coming Soon</title>
+    <meta
+      name="description"
+      content="Visual History — Stories, timelines, and visual archives illuminating how moments shaped the world. Coming soon."
+    />
+    <meta property="og:title" content="Visual History — Coming Soon" />
+    <meta
+      property="og:description"
+      content="Stories, timelines, and visual archives illuminating how moments shaped the world. Coming soon."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="site-header">
+        <a class="brand-mark" href="./" aria-label="Visual History Home">
+          <svg
+            class="brand-emblem"
+            viewBox="0 0 28 28"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle
+              cx="14"
+              cy="14"
+              r="11.5"
+              stroke="currentColor"
+              stroke-width="1.25"
+            />
+            <circle
+              cx="14"
+              cy="14"
+              r="5.5"
+              stroke="currentColor"
+              stroke-width="1.25"
+            />
+            <line
+              x1="14"
+              y1="1.5"
+              x2="14"
+              y2="26.5"
+              stroke="currentColor"
+              stroke-width="1.1"
+            />
+            <line
+              x1="1.5"
+              y1="14"
+              x2="26.5"
+              y2="14"
+              stroke="currentColor"
+              stroke-width="1.1"
+            />
+          </svg>
+          <span class="brand-label">Visual History</span>
+        </a>
+
+        <button
+          type="button"
+          id="theme-toggle"
+          class="theme-toggle"
+          aria-pressed="false"
+          aria-label="Switch color theme"
+        >
+          <span class="theme-dot" aria-hidden="true"></span>
+          <span id="theme-toggle-label">Darkroom</span>
+        </button>
+      </header>
+
+      <main class="hero">
+        <p class="eyebrow">Edition 01 &mdash; In Preparation</p>
+        <h1 class="hero-title">Visual History</h1>
+        <p class="hero-subtitle">Coming Soon</p>
+        <p class="hero-lead">
+          A curated space for timelines, historical photography, maps, and
+          visual storytelling. We are assembling the first collection and will
+          open the archive shortly.
+        </p>
+
+        <section
+          class="folio"
+          aria-label="Preview of upcoming Visual History themes"
+        >
+          <div class="folio-header">
+            <span class="folio-caption-label">Curatorial Scope</span>
+            <div class="plate-tabs" role="tablist" aria-label="Collection chapters">
+              <button
+                type="button"
+                id="tab-timelines"
+                class="plate-tab"
+                role="tab"
+                aria-selected="true"
+                aria-controls="plate-panel"
+                data-plate="timelines"
+              >
+                I. Timelines
+              </button>
+              <button
+                type="button"
+                id="tab-cartography"
+                class="plate-tab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="plate-panel"
+                data-plate="cartography"
+              >
+                II. Cartography
+              </button>
+              <button
+                type="button"
+                id="tab-archives"
+                class="plate-tab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="plate-panel"
+                data-plate="archives"
+              >
+                III. Archives
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="plate-panel"
+            class="folio-body"
+            role="tabpanel"
+            aria-labelledby="tab-timelines"
+          >
+            <div id="plate-copy" class="plate-copy">
+              <p id="plate-kicker" class="plate-kicker">Plate 01 / Chronology</p>
+              <h2 id="plate-heading" class="plate-heading">
+                Turning Points in Sequence
+              </h2>
+              <p id="plate-description" class="plate-description">
+                Visual chronologies connecting cause, context, and consequence
+                across eras so complex histories can be read at a glance.
+              </p>
+            </div>
+
+            <div class="plate-figure" aria-hidden="true">
+              <svg viewBox="0 0 120 120" fill="none">
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="52"
+                  stroke="currentColor"
+                  stroke-opacity="0.28"
+                  stroke-width="1"
+                />
+                <g id="plate-ring" class="plate-ring">
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="38"
+                    stroke="currentColor"
+                    stroke-opacity="0.45"
+                    stroke-width="1"
+                    stroke-dasharray="3 4"
+                  />
+                  <line
+                    x1="60"
+                    y1="8"
+                    x2="60"
+                    y2="112"
+                    stroke="currentColor"
+                    stroke-opacity="0.24"
+                    stroke-width="1"
+                  />
+                  <line
+                    x1="8"
+                    y1="60"
+                    x2="112"
+                    y2="60"
+                    stroke="currentColor"
+                    stroke-opacity="0.24"
+                    stroke-width="1"
+                  />
+                  <circle
+                    cx="60"
+                    cy="22"
+                    r="3.2"
+                    fill="currentColor"
+                    class="plate-accent"
+                  />
+                </g>
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="14"
+                  class="plate-accent"
+                  stroke-width="1.4"
+                />
+                <circle cx="60" cy="60" r="2.5" fill="currentColor" />
+              </svg>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <span class="footer-meta">
+          &copy; <span id="current-year">2026</span> Visual History
+        </span>
+        <div class="footer-links">
+          <a
+            id="repo-link"
+            class="footer-link"
+            href="https://github.com/akintayo57/visual_history"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub Repository
+          </a>
+        </div>
+      </footer>
+    </div>
+
+    <script src="./script.js" defer></script>
+  </body>
+</html>
