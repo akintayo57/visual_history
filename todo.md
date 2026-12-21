@@ -16,6 +16,7 @@
   - Show neighbourhood/ward list inside each municipality's dossier when selected, and allow highlighting/zooming to individual neighbourhoods.
 
 ## Backlog — Volume I: Guyana
+- [ ] **Shareable Deep Links (URL State)** — Persist the selected territory, boundary mode, town, ward, or landmark in the URL (e.g., `#guyana/georgetown/stabroek`) so specific places and views can be bookmarked and shared directly.
 - [ ] **Historical locations & heritage pins** — Plot individual historical sites across Guyana (forts such as Fort Kyk-Over-Al, Fort Zeelandia, Fort Nassau; 1763 Berbice Uprising sites; 1834/1842 Village Movement settlements; historic timber architecture, monuments, and museums).
 - [ ] **Additional geographic & administrative boundary layers**
   - Neighbourhood Democratic Councils (65 NDCs) & coastal village polygons
