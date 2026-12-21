@@ -148,9 +148,9 @@ window.VISUAL_HISTORY_DATA = {
       charterYear: 1970,
       charterNote: "Declared a town in 1970 (uniting Springlands & Skeldon)",
       geography: "Atlantic Coastal Plain · Corentyne River Border",
-      lat: 5.9325,
-      lng: -57.1647,
-      coordsDisplay: "5°55′57″N, 57°09′53″W",
+      lat: 5.8855,
+      lng: -57.1521,
+      coordsDisplay: "5°53′08″N, 57°09′08″W",
       labelOffset: "right",
       summary:
         "Guyana's easternmost town on the Corentyne River, serving as the historic river-crossing gateway between Guyana and Suriname.",

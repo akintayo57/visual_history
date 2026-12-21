@@ -227,7 +227,7 @@
 
               <div class="dossier-actions">
                 <button type="button" id="dossier-zoom" class="primary-btn">
-                  Zoom Closer
+                  Fit Town Border
                 </button>
                 <button type="button" id="dossier-reset" class="secondary-btn">
                   Full Country View
@@ -237,7 +237,7 @@
           </section>
 
           <footer class="sidebar-footer">
-            <span class="footer-note">Starting Placeholder &middot; More historical layers coming</span>
+            <span class="footer-note">Starting Layer &middot; Exact borders via OSM / GLSC</span>
             <a
               id="repo-link"
               class="footer-link"
@@ -256,6 +256,39 @@
 
           <!-- Top-Right Map Controls -->
           <div class="map-toolbar" role="toolbar" aria-label="Map display controls">
+            <div class="segmented-control" role="group" aria-label="Boundary overlay">
+              <button
+                type="button"
+                id="borders-regions"
+                class="seg-btn is-active"
+                data-borders="regions"
+                aria-pressed="true"
+                title="Show Guyana's 10 Administrative Regions"
+              >
+                Regions
+              </button>
+              <button
+                type="button"
+                id="borders-counties"
+                class="seg-btn"
+                data-borders="counties"
+                aria-pressed="false"
+                title="Show Guyana's 3 Historic Counties"
+              >
+                Counties
+              </button>
+              <button
+                type="button"
+                id="borders-off"
+                class="seg-btn"
+                data-borders="off"
+                aria-pressed="false"
+                title="Hide region and county borders"
+              >
+                Off
+              </button>
+            </div>
+
             <div class="segmented-control" role="group" aria-label="Basemap style">
               <button
                 type="button"
@@ -295,18 +328,23 @@
             </button>
           </div>
 
-          <!-- Bottom-Left Cartographic Legend & Live Coordinates -->
+          <!-- Bottom-Left Cartographic Legend & Live Area / Coordinates -->
           <div class="map-overlay-bottom">
             <div class="map-legend" aria-label="Map symbol legend">
               <span class="legend-item">
                 <span class="legend-swatch swatch-capital" aria-hidden="true"></span>
-                Capital City
+                Capital
               </span>
               <span class="legend-item">
                 <span class="legend-swatch swatch-town" aria-hidden="true"></span>
-                Official Town
+                Town
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch swatch-border" aria-hidden="true"></span>
+                <span id="legend-border-label">10 Regions &amp; Town Borders</span>
               </span>
             </div>
+            <div id="area-readout" class="area-readout" aria-live="polite" hidden></div>
             <div id="coord-readout" class="coord-readout" aria-live="off">
               6.801&deg; N, 58.155&deg; W
             </div>

@@ -883,6 +883,7 @@ input:focus-visible {
 }
 
 .map-legend,
+.area-readout,
 .coord-readout {
   background: var(--overlay-bg);
   border: 1px solid var(--rule);
@@ -893,6 +894,15 @@ input:focus-visible {
   font-family: var(--font-mono);
   font-size: 0.68rem;
   color: var(--ink-secondary);
+}
+
+.area-readout {
+  color: var(--ink-primary);
+  border-color: hsla(15, 58%, 39%, 0.42);
+}
+
+.area-readout[hidden] {
+  display: none;
 }
 
 .map-legend {
@@ -924,6 +934,35 @@ input:focus-visible {
   height: 9px;
   background: var(--bg-elevated);
   border: 2px solid var(--accent);
+}
+
+.swatch-border {
+  width: 12px;
+  height: 10px;
+  border-radius: 1px;
+  background: var(--accent-soft);
+  border: 1.5px solid var(--accent);
+}
+
+/* Remove harsh browser focus outlines on clicked SVG map paths */
+.leaflet-container path.leaflet-interactive:focus {
+  outline: none;
+}
+
+.vh-area-tooltip.leaflet-tooltip {
+  background: var(--overlay-bg);
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  color: var(--ink-primary);
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  box-shadow: var(--shadow-sm);
+}
+
+.vh-area-tooltip.leaflet-tooltip::before {
+  display: none;
 }
 
 /* Bespoke Cartographic Markers */
