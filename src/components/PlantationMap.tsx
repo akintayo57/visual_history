@@ -65,7 +65,16 @@ const PLANTATION_LAYER_IDS = [
   "selected-point-ring",
 ];
 
-const NOTABLE_LAYER_IDS = ["notable-halo", "notable-point", "notable-label"];
+const NOTABLE_LAYER_IDS = [
+  "notable-polygons-fill",
+  "notable-polygons-georef",
+  "notable-polygons-inferred",
+  "notable-polygons-buffer",
+  "notable-polygons-selected",
+  "notable-halo",
+  "notable-point",
+  "notable-label",
+];
 
 function createHatchImageData(isDark: boolean): { width: number; height: number; data: Uint8Array } {
   const size = 12;
@@ -366,6 +375,18 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       return { type: "FeatureCollection" as const, features };
     }, [dataset, allEstates]);
 
+    const notablePolygonsGeoJson = useMemo(() => {
+      if (dataset !== "guyana") {
+        return { type: "FeatureCollection" as const, features: [] };
+      }
+      return {
+        type: "FeatureCollection" as const,
+        features: (polygons?.features ?? []).filter((pf) =>
+          NOTABLE_ESTATE_MAP.has(pf.properties.estate_pcode)
+        ),
+      };
+    }, [dataset, polygons]);
+
     const overlappingEstatesForWard = useMemo(() => {
       if (!selectedWard || dataset !== "guyana") return [];
       return findEstatesInsideWard(selectedWard, allEstates);
@@ -380,6 +401,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       locatedGeoJson,
       visiblePolygonsGeoJson,
       notableGeoJson,
+      notablePolygonsGeoJson,
       colorBy,
       selectedPcode,
       theme,
@@ -392,6 +414,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       locatedGeoJson,
       visiblePolygonsGeoJson,
       notableGeoJson,
+      notablePolygonsGeoJson,
       colorBy,
       selectedPcode,
       theme,
@@ -448,6 +471,17 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       });
 
       map.on("click", "notable-point", (e) => {
+        const pcode = e.features?.[0]?.properties?.estate_pcode;
+        if (pcode) selectCallbackRef.current(String(pcode));
+      });
+
+      map.on("click", "notable-polygons-fill", (e) => {
+        const priority = ["notable-point", "unclustered-point", "clusters"].filter((id) =>
+          Boolean(map.getLayer(id))
+        );
+        if (priority.length > 0 && map.queryRenderedFeatures(e.point, { layers: priority }).length > 0) {
+          return;
+        }
         const pcode = e.features?.[0]?.properties?.estate_pcode;
         if (pcode) selectCallbackRef.current(String(pcode));
       });
@@ -888,7 +922,88 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           },
         });
 
-        // Separate Notable Plantations landmark layer (independent toggle, concise name labels only)
+        // Separate Notable Plantations landmark layer (44 notable polygons + pins + concise name labels)
+        map.addSource("notable-polygons", {
+          type: "geojson",
+          data: cur.notablePolygonsGeoJson as unknown as GeoJSON.FeatureCollection,
+        });
+
+        map.addLayer({
+          id: "notable-polygons-fill",
+          type: "fill",
+          source: "notable-polygons",
+          minzoom: 8.2,
+          layout: { visibility: notableVis },
+          paint: {
+            "fill-pattern": "plantation-hatch",
+            "fill-opacity": [
+              "case",
+              ["==", ["get", "estate_pcode"], selectedTarget],
+              1,
+              ["==", ["get", "boundary_confidence"], "approximate_buffer"],
+              0.55,
+              0.92,
+            ],
+          },
+        });
+
+        map.addLayer({
+          id: "notable-polygons-georef",
+          type: "line",
+          source: "notable-polygons",
+          minzoom: 8.2,
+          filter: ["==", ["get", "boundary_confidence"], "georeferenced_map"],
+          layout: { visibility: notableVis },
+          paint: {
+            "line-color": isDark ? "#f2b84b" : "#9c590a",
+            "line-width": 2.1,
+            "line-opacity": 0.95,
+          },
+        });
+
+        map.addLayer({
+          id: "notable-polygons-inferred",
+          type: "line",
+          source: "notable-polygons",
+          minzoom: 8.2,
+          filter: ["==", ["get", "boundary_confidence"], "inferred_adjacent_strips"],
+          layout: { visibility: notableVis },
+          paint: {
+            "line-color": isDark ? "#f2b84b" : "#9c590a",
+            "line-width": 2.0,
+            "line-dasharray": [5, 3],
+            "line-opacity": 0.92,
+          },
+        });
+
+        map.addLayer({
+          id: "notable-polygons-buffer",
+          type: "line",
+          source: "notable-polygons",
+          minzoom: 8.2,
+          filter: ["==", ["get", "boundary_confidence"], "approximate_buffer"],
+          layout: { visibility: notableVis },
+          paint: {
+            "line-color": isDark ? "#f0c975" : "#8f6218",
+            "line-width": 1.8,
+            "line-dasharray": [2, 3],
+            "line-opacity": 0.9,
+          },
+        });
+
+        map.addLayer({
+          id: "notable-polygons-selected",
+          type: "line",
+          source: "notable-polygons",
+          minzoom: 8.2,
+          filter: ["==", ["get", "estate_pcode"], selectedTarget],
+          layout: { visibility: notableVis },
+          paint: {
+            "line-color": selectedStroke,
+            "line-width": 3,
+          },
+        });
+
         map.addLayer({
           id: "notable-halo",
           type: "circle",
@@ -986,6 +1101,11 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       if (notableSrc) {
         notableSrc.setData(notableGeoJson as unknown as GeoJSON.FeatureCollection);
       }
+
+      const notablePolySrc = map.getSource("notable-polygons") as GeoJSONSource | undefined;
+      if (notablePolySrc) {
+        notablePolySrc.setData(notablePolygonsGeoJson as unknown as GeoJSON.FeatureCollection);
+      }
     }, [
       styleReadyVersion,
       territories,
@@ -993,6 +1113,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       locatedGeoJson,
       visiblePolygonsGeoJson,
       notableGeoJson,
+      notablePolygonsGeoJson,
     ]);
 
     // Toggle Plantations & Notable layer visibility independently
@@ -1028,6 +1149,9 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       map.setFilter("selected-point-ring", ["==", ["get", "estate_pcode"], target]);
       if (map.getLayer("estates-polygons-selected")) {
         map.setFilter("estates-polygons-selected", ["==", ["get", "estate_pcode"], target]);
+      }
+      if (map.getLayer("notable-polygons-selected")) {
+        map.setFilter("notable-polygons-selected", ["==", ["get", "estate_pcode"], target]);
       }
       if (map.getLayer("estates-polygons-tint")) {
         map.setPaintProperty("estates-polygons-tint", "fill-opacity", [
