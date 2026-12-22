@@ -1,0 +1,141 @@
+export type EstateType =
+  | "sugar"
+  | "coffee"
+  | "cotton"
+  | "provision"
+  | "mixed"
+  | "pen"
+  | "unknown";
+
+export type EstateStatus =
+  | "active"
+  | "abandoned"
+  | "amalgamated"
+  | "subdivided"
+  | "unknown";
+
+export type GeocodeConfidence =
+  | "verified_survey"
+  | "historical_map_georef"
+  | "parish_centroid"
+  | "estimated_linear_order"
+  | "unlocated";
+
+export type BoundaryConfidence =
+  | "surveyed_plan"
+  | "georeferenced_map"
+  | "inferred_adjacent_strips"
+  | "approximate_buffer";
+
+export type DatasetKey = "guyana" | "sample";
+export type ColorByMode = "estate_type" | "geocode_confidence";
+export type BasemapMode = "atlas" | "satellite";
+export type ThemeMode = "light" | "dark";
+
+export interface PointGeometry {
+  type: "Point";
+  coordinates: [number, number];
+}
+
+export interface MultiPolygonGeometry {
+  type: "MultiPolygon";
+  coordinates: number[][][][];
+}
+
+export interface TerritoryProperties {
+  territory_pcode: string;
+  name: string;
+  region: string;
+  era_label: string;
+}
+
+export interface TerritoryFeature {
+  type: "Feature";
+  geometry: MultiPolygonGeometry | null;
+  properties: TerritoryProperties;
+}
+
+export interface EstatePointProperties {
+  estate_pcode: string;
+  territory_pcode: string;
+  name: string;
+  alt_names: string[];
+  estate_type: EstateType;
+  status: EstateStatus;
+  valid_from: number | null;
+  valid_to: number | null;
+  geocode_confidence: GeocodeConfidence;
+  enslaved_count: number | null;
+  primary_source_ids: string[];
+  district?: string | null;
+  enslaved_count_notes?: string | null;
+  has_polygon: boolean;
+}
+
+export interface EstatePointFeature {
+  type: "Feature";
+  geometry: PointGeometry | null;
+  properties: EstatePointProperties;
+}
+
+export interface EstatePolygonProperties {
+  footprint_id: string;
+  estate_pcode: string;
+  area_hectares: number;
+  boundary_confidence: BoundaryConfidence;
+  source_map: string;
+  valid_year: number | null;
+}
+
+export interface EstatePolygonFeature {
+  type: "Feature";
+  geometry: MultiPolygonGeometry;
+  properties: EstatePolygonProperties;
+}
+
+export interface ArchivalSource {
+  source_id: string;
+  title: string;
+  repository: string;
+  url: string | null;
+  citation_text: string;
+}
+
+export interface TerritorySummary {
+  territory_pcode: string;
+  name: string;
+  region: string;
+  estate_count: number;
+  located_count: number;
+  polygon_count: number;
+  polygon_coverage_pct: number;
+}
+
+export interface RegistryManifest {
+  dataset_name: string;
+  era_label: string;
+  built_at_utc: string;
+  crs: "EPSG:4326";
+  total_territories: number;
+  total_estates: number;
+  located_estates: number;
+  unlocated_estates: number;
+  total_polygons: number;
+  polygon_coverage_pct: number;
+  total_sources: number;
+  territories: TerritorySummary[];
+}
+
+export interface FeatureCollection<T> {
+  type: "FeatureCollection";
+  features: T[];
+}
+
+export interface FilterState {
+  territoryPcode: string;
+  estateType: EstateType | "all";
+  geocodeConfidence: GeocodeConfidence | "all";
+  useSnapshotYear: boolean;
+  snapshotYear: number;
+  search: string;
+}

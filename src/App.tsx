@@ -1,0 +1,288 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AtlasHeader } from "./components/AtlasHeader";
+import { EstateDetailDrawer } from "./components/EstateDetailDrawer";
+import { FilterSidebar } from "./components/FilterSidebar";
+import { PlantationMap, type PlantationMapHandle } from "./components/PlantationMap";
+import type {
+  ArchivalSource,
+  BasemapMode,
+  ColorByMode,
+  DatasetKey,
+  EstatePointFeature,
+  EstatePolygonFeature,
+  FeatureCollection,
+  FilterState,
+  RegistryManifest,
+  TerritoryFeature,
+  ThemeMode,
+} from "./types/registry";
+
+const DEFAULT_FILTERS: FilterState = {
+  territoryPcode: "all",
+  estateType: "all",
+  geocodeConfidence: "all",
+  useSnapshotYear: false,
+  snapshotYear: 1834,
+  search: "",
+};
+
+function parseInitialHash(): { dataset: DatasetKey; pcode: string | null } {
+  const raw = window.location.hash.replace(/^#/, "").trim();
+  if (!raw) return { dataset: "guyana", pcode: null };
+  const parts = raw.split("/").filter(Boolean);
+  if (parts[0] === "sample" || parts[0] === "guyana") {
+    return { dataset: parts[0], pcode: parts[1] ?? null };
+  }
+  return { dataset: "guyana", pcode: parts[0] ?? null };
+}
+
+export default function App() {
+  const initial = useMemo(() => parseInitialHash(), []);
+  const mapRef = useRef<PlantationMapHandle | null>(null);
+
+  const [dataset, setDataset] = useState<DatasetKey>(initial.dataset);
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    try {
+      const saved = window.localStorage.getItem("visual-history-theme");
+      if (saved === "dark" || saved === "light") return saved;
+    } catch {
+      // Ignore storage errors
+    }
+    return "light";
+  });
+  const [basemap, setBasemap] = useState<BasemapMode>("atlas");
+  const [colorBy, setColorBy] = useState<ColorByMode>("estate_type");
+  const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
+  const [selectedPcode, setSelectedPcode] = useState<string | null>(initial.pcode);
+  const [loading, setLoading] = useState(true);
+
+  const [territories, setTerritories] = useState<FeatureCollection<TerritoryFeature> | null>(null);
+  const [estates, setEstates] = useState<EstatePointFeature[]>([]);
+  const [polygons, setPolygons] = useState<FeatureCollection<EstatePolygonFeature> | null>(null);
+  const [sources, setSources] = useState<ArchivalSource[]>([]);
+  const [manifest, setManifest] = useState<RegistryManifest | null>(null);
+
+  // Sync theme to DOM
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    try {
+      window.localStorage.setItem("visual-history-theme", theme);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [theme]);
+
+  // Fetch active dataset (Layers A–D + manifest)
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    const base = dataset === "sample" ? "./data/sample" : "./data";
+
+    Promise.all([
+      fetch(`${base}/territories.geojson`).then((r) => r.json()),
+      fetch(`${base}/estates_points.geojson`).then((r) => r.json()),
+      fetch(`${base}/estates_polygons.geojson`).then((r) => r.json()),
+      fetch(`${base}/sources.json`).then((r) => r.json()),
+      fetch(`${base}/manifest.json`).then((r) => r.json()),
+    ])
+      .then(([terr, pts, polys, srcs, mf]) => {
+        if (!active) return;
+        setTerritories(terr);
+        setEstates(pts.features || []);
+        setPolygons(polys);
+        setSources(srcs || []);
+        setManifest(mf);
+        setLoading(false);
+
+        // Fit map cleanly once loaded unless deep-linked to a specific estate
+        window.setTimeout(() => {
+          if (!active) return;
+          if (selectedPcode) {
+            const match = (pts.features || []).find(
+              (f: EstatePointFeature) => f.properties.estate_pcode === selectedPcode
+            );
+            if (match) {
+              const fp = (polys.features || []).find(
+                (pf: EstatePolygonFeature) => pf.properties.estate_pcode === selectedPcode
+              );
+              mapRef.current?.flyToEstate(match, fp ?? null);
+              return;
+            }
+          }
+          mapRef.current?.fitToFeatures(pts.features || [], terr.features || []);
+        }, 180);
+      })
+      .catch((err) => {
+        console.error("Failed to load plantation registry layers:", err);
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dataset]);
+
+  // Persist URL hash deep link
+  useEffect(() => {
+    const nextHash = selectedPcode ? `#${dataset}/${selectedPcode}` : `#${dataset}`;
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, "", nextHash);
+    }
+  }, [dataset, selectedPcode]);
+
+  const sourcesById = useMemo(() => {
+    const m = new Map<string, ArchivalSource>();
+    sources.forEach((s) => m.set(s.source_id, s));
+    return m;
+  }, [sources]);
+
+  const footprintsByEstate = useMemo(() => {
+    const m = new Map<string, EstatePolygonFeature>();
+    (polygons?.features ?? []).forEach((pf) => m.set(pf.properties.estate_pcode, pf));
+    return m;
+  }, [polygons]);
+
+  const estatesByPcode = useMemo(() => {
+    const m = new Map<string, EstatePointFeature>();
+    estates.forEach((e) => m.set(e.properties.estate_pcode, e));
+    return m;
+  }, [estates]);
+
+  const filteredEstates = useMemo(() => {
+    const q = filters.search.trim().toLowerCase();
+    return estates.filter((feat) => {
+      const p = feat.properties;
+      if (filters.territoryPcode !== "all" && p.territory_pcode !== filters.territoryPcode) {
+        return false;
+      }
+      if (filters.estateType !== "all" && p.estate_type !== filters.estateType) {
+        return false;
+      }
+      if (
+        filters.geocodeConfidence !== "all" &&
+        p.geocode_confidence !== filters.geocodeConfidence
+      ) {
+        return false;
+      }
+      if (filters.useSnapshotYear) {
+        const y = filters.snapshotYear;
+        if (p.valid_from !== null && p.valid_from > y) return false;
+        if (p.valid_to !== null && p.valid_to < y) return false;
+      }
+      if (!q) return true;
+      const hay = [p.estate_pcode, p.name, ...p.alt_names, p.district ?? ""].join(" ").toLowerCase();
+      return hay.includes(q);
+    });
+  }, [estates, filters]);
+
+  const selectedEstate = selectedPcode ? estatesByPcode.get(selectedPcode) ?? null : null;
+  const selectedFootprint = selectedPcode ? footprintsByEstate.get(selectedPcode) ?? null : null;
+
+  const handleSelectEstate = useCallback(
+    (estate: EstatePointFeature) => {
+      const pcode = estate.properties.estate_pcode;
+      setSelectedPcode(pcode);
+      mapRef.current?.flyToEstate(estate, footprintsByEstate.get(pcode) ?? null);
+    },
+    [footprintsByEstate]
+  );
+
+  const handleSelectEstateByPcode = useCallback(
+    (pcode: string) => {
+      const match = estatesByPcode.get(pcode);
+      if (match) handleSelectEstate(match);
+    },
+    [estatesByPcode, handleSelectEstate]
+  );
+
+  const handleSelectTerritory = useCallback(
+    (territoryPcode: string) => {
+      setFilters((prev) => ({ ...prev, territoryPcode }));
+      if (territoryPcode === "all") {
+        mapRef.current?.fitToFeatures(estates, territories?.features ?? []);
+      } else {
+        mapRef.current?.fitToTerritory(territoryPcode, territories?.features ?? []);
+      }
+    },
+    [estates, territories]
+  );
+
+  const handleResetView = useCallback(() => {
+    setSelectedPcode(null);
+    setFilters(DEFAULT_FILTERS);
+    mapRef.current?.fitToFeatures(estates, territories?.features ?? []);
+  }, [estates, territories]);
+
+  const handleDatasetChange = useCallback((next: DatasetKey) => {
+    setSelectedPcode(null);
+    setFilters(DEFAULT_FILTERS);
+    setDataset(next);
+  }, []);
+
+  return (
+    <div className="atlas-shell">
+      <AtlasHeader
+        dataset={dataset}
+        onDatasetChange={handleDatasetChange}
+        manifest={manifest}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+      />
+
+      <div className="workspace">
+        <aside className="sidebar" aria-label="Plantation registry filters and details">
+          {selectedEstate ? (
+            <EstateDetailDrawer
+              estate={selectedEstate}
+              footprint={selectedFootprint}
+              sourcesById={sourcesById}
+              onClose={() => setSelectedPcode(null)}
+              onZoomToEstate={() => mapRef.current?.flyToEstate(selectedEstate, selectedFootprint)}
+              onResetView={handleResetView}
+            />
+          ) : (
+            <FilterSidebar
+              manifest={manifest}
+              filters={filters}
+              onChangeFilters={(patch) => setFilters((prev) => ({ ...prev, ...patch }))}
+              filteredEstates={filteredEstates}
+              colorBy={colorBy}
+              loading={loading}
+              onSelectEstate={handleSelectEstate}
+              onSelectTerritory={handleSelectTerritory}
+            />
+          )}
+
+          <footer className="sidebar-footer">
+            <span>Decoupled Layers A–D · EPSG:4326</span>
+            <a
+              href="https://github.com/akintayo57/visual_history"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub
+            </a>
+          </footer>
+        </aside>
+
+        <PlantationMap
+          ref={mapRef}
+          dataset={dataset}
+          theme={theme}
+          basemap={basemap}
+          onBasemapChange={setBasemap}
+          colorBy={colorBy}
+          onColorByChange={setColorBy}
+          territories={territories}
+          filteredEstates={filteredEstates}
+          polygons={polygons}
+          manifest={manifest}
+          selectedPcode={selectedPcode}
+          onSelectEstateByPcode={handleSelectEstateByPcode}
+          onResetView={handleResetView}
+        />
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,117 @@
+{
+  "$defs": {
+    "TerritorySummary": {
+      "properties": {
+        "territory_pcode": {
+          "title": "Territory Pcode",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "region": {
+          "title": "Region",
+          "type": "string"
+        },
+        "estate_count": {
+          "title": "Estate Count",
+          "type": "integer"
+        },
+        "located_count": {
+          "title": "Located Count",
+          "type": "integer"
+        },
+        "polygon_count": {
+          "title": "Polygon Count",
+          "type": "integer"
+        },
+        "polygon_coverage_pct": {
+          "title": "Polygon Coverage Pct",
+          "type": "number"
+        }
+      },
+      "required": [
+        "territory_pcode",
+        "name",
+        "region",
+        "estate_count",
+        "located_count",
+        "polygon_count",
+        "polygon_coverage_pct"
+      ],
+      "title": "TerritorySummary",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "dataset_name": {
+      "title": "Dataset Name",
+      "type": "string"
+    },
+    "era_label": {
+      "title": "Era Label",
+      "type": "string"
+    },
+    "built_at_utc": {
+      "title": "Built At Utc",
+      "type": "string"
+    },
+    "crs": {
+      "const": "EPSG:4326",
+      "default": "EPSG:4326",
+      "title": "Crs",
+      "type": "string"
+    },
+    "total_territories": {
+      "title": "Total Territories",
+      "type": "integer"
+    },
+    "total_estates": {
+      "title": "Total Estates",
+      "type": "integer"
+    },
+    "located_estates": {
+      "title": "Located Estates",
+      "type": "integer"
+    },
+    "unlocated_estates": {
+      "title": "Unlocated Estates",
+      "type": "integer"
+    },
+    "total_polygons": {
+      "title": "Total Polygons",
+      "type": "integer"
+    },
+    "polygon_coverage_pct": {
+      "title": "Polygon Coverage Pct",
+      "type": "number"
+    },
+    "total_sources": {
+      "title": "Total Sources",
+      "type": "integer"
+    },
+    "territories": {
+      "items": {
+        "$ref": "#/$defs/TerritorySummary"
+      },
+      "title": "Territories",
+      "type": "array"
+    }
+  },
+  "required": [
+    "dataset_name",
+    "era_label",
+    "built_at_utc",
+    "total_territories",
+    "total_estates",
+    "located_estates",
+    "unlocated_estates",
+    "total_polygons",
+    "polygon_coverage_pct",
+    "total_sources",
+    "territories"
+  ],
+  "title": "RegistryManifest",
+  "type": "object"
+}

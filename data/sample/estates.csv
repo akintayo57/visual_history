@@ -1,0 +1,11 @@
+territory_pcode,name,alt_names,lon,lat,estate_type,status,valid_from,valid_to,geocode_confidence,enslaved_count,primary_source_ids,district
+GY-DEM,Lusignan,Pln. Lusignan|Lusignan Estate,-58.0496,6.7575,sugar,active,1804,1860,verified_survey,412,SRC-SAMPLE-GY-1834|SRC-SAMPLE-SURVEY-1832,East Coast Demerara
+GY-DEM,Enmore,Pln. Enmore,-57.9810,6.7295,sugar,active,1804,1860,historical_map_georef,368,SRC-SAMPLE-GY-1834,East Coast Demerara
+GY-DEM,Success,Pln. Success,-58.0825,6.7683,sugar,active,1803,1860,historical_map_georef,327,SRC-SAMPLE-GY-1834,East Coast Demerara
+GY-DEM,Buxton,Pln. Buxton|New Orange Nassau,-58.0373,6.7543,cotton,subdivided,1805,1841,estimated_linear_order,189,SRC-SAMPLE-GY-1834,East Coast Demerara
+GY-DEM,Beau Voisin,Beau Volsin,-58.2340,6.7210,coffee,active,1813,1860,parish_centroid,73,SRC-SAMPLE-GY-1834,Canal No. 1 (West Bank Demerara)
+GY-DEM,Vreede en Rust,Vreede & Rust,,,provision,abandoned,1804,1832,unlocated,,SRC-SAMPLE-GY-1834,East Bank Demerara
+BB-STP,St. Nicholas Abbey,Nicholas Abbey,-59.5892,13.2661,sugar,active,1660,1860,verified_survey,168,SRC-SAMPLE-BB-1834|SRC-SAMPLE-SURVEY-1832,Saint Peter Parish
+BB-STP,Farley Hill,Farley Hill Estate,-59.5998,13.2615,sugar,active,1818,1860,historical_map_georef,214,SRC-SAMPLE-BB-1834,Saint Peter Parish
+BB-STP,Black Bess,Black Bess Plantation,-59.6224,13.2491,mixed,active,1785,1855,estimated_linear_order,142,SRC-SAMPLE-BB-1834,Saint Peter Parish
+BB-STP,Colleton,Colleton Estate,-59.6410,13.2685,pen,amalgamated,1760,1848,parish_centroid,96,SRC-SAMPLE-BB-1834,Saint Peter Parish

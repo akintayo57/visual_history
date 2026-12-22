@@ -1,0 +1,116 @@
+{
+  "$defs": {
+    "BoundaryConfidence": {
+      "enum": [
+        "surveyed_plan",
+        "georeferenced_map",
+        "inferred_adjacent_strips",
+        "approximate_buffer"
+      ],
+      "title": "BoundaryConfidence",
+      "type": "string"
+    },
+    "EstatePolygonProperties": {
+      "properties": {
+        "footprint_id": {
+          "pattern": "^POLY-[A-Z]{2}-[A-Z0-9]{2,5}-E\\d{4}-\\d{4}$",
+          "title": "Footprint Id",
+          "type": "string"
+        },
+        "estate_pcode": {
+          "pattern": "^[A-Z]{2}-[A-Z0-9]{2,5}-E\\d{4}$",
+          "title": "Estate Pcode",
+          "type": "string"
+        },
+        "area_hectares": {
+          "exclusiveMinimum": 0,
+          "title": "Area Hectares",
+          "type": "number"
+        },
+        "boundary_confidence": {
+          "$ref": "#/$defs/BoundaryConfidence"
+        },
+        "source_map": {
+          "minLength": 1,
+          "title": "Source Map",
+          "type": "string"
+        },
+        "valid_year": {
+          "anyOf": [
+            {
+              "maximum": 2026,
+              "minimum": 1500,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Valid Year"
+        }
+      },
+      "required": [
+        "footprint_id",
+        "estate_pcode",
+        "area_hectares",
+        "boundary_confidence",
+        "source_map"
+      ],
+      "title": "EstatePolygonProperties",
+      "type": "object"
+    },
+    "MultiPolygonGeometry": {
+      "properties": {
+        "type": {
+          "const": "MultiPolygon",
+          "default": "MultiPolygon",
+          "title": "Type",
+          "type": "string"
+        },
+        "coordinates": {
+          "description": "EPSG:4326 MultiPolygon coordinate rings",
+          "items": {
+            "items": {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "title": "Coordinates",
+          "type": "array"
+        }
+      },
+      "required": [
+        "coordinates"
+      ],
+      "title": "MultiPolygonGeometry",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "type": {
+      "const": "Feature",
+      "default": "Feature",
+      "title": "Type",
+      "type": "string"
+    },
+    "geometry": {
+      "$ref": "#/$defs/MultiPolygonGeometry"
+    },
+    "properties": {
+      "$ref": "#/$defs/EstatePolygonProperties"
+    }
+  },
+  "required": [
+    "geometry",
+    "properties"
+  ],
+  "title": "EstatePolygonFeature",
+  "type": "object"
+}

@@ -1,0 +1,110 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "estate_name": "Lusignan",
+        "territory_pcode": "GY-DEM",
+        "boundary_confidence": "surveyed_plan",
+        "source_map": "Sample Colonial Cadastral Lot Plan (1832) — Canal-Split Two-Parcel Strip",
+        "valid_year": 1834
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [-58.0545, 6.7680],
+              [-58.0450, 6.7680],
+              [-58.0450, 6.7590],
+              [-58.0545, 6.7590],
+              [-58.0545, 6.7680]
+            ]
+          ],
+          [
+            [
+              [-58.0545, 6.7565],
+              [-58.0450, 6.7565],
+              [-58.0450, 6.7460],
+              [-58.0545, 6.7460],
+              [-58.0545, 6.7565]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "estate_name": "Enmore",
+        "territory_pcode": "GY-DEM",
+        "boundary_confidence": "georeferenced_map",
+        "source_map": "Sample Georeferenced East Coast Demerara Chart (1834)",
+        "valid_year": 1834
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [-57.9860, 6.7400],
+              [-57.9760, 6.7400],
+              [-57.9760, 6.7190],
+              [-57.9860, 6.7190],
+              [-57.9860, 6.7400]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "estate_name": "St. Nicholas Abbey",
+        "territory_pcode": "BB-STP",
+        "boundary_confidence": "inferred_adjacent_strips",
+        "source_map": "Sample Barbados Parish Lot Reconstruction (1834)",
+        "valid_year": 1834
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [-59.5955, 13.2715],
+              [-59.5830, 13.2715],
+              [-59.5830, 13.2605],
+              [-59.5955, 13.2605],
+              [-59.5955, 13.2715]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "estate_name": "Farley Hill",
+        "territory_pcode": "BB-STP",
+        "boundary_confidence": "approximate_buffer",
+        "source_map": "Sample Indicative Estate Extent Buffer (1834)",
+        "valid_year": 1834
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [-59.6048, 13.2658],
+              [-59.5948, 13.2658],
+              [-59.5948, 13.2572],
+              [-59.6048, 13.2572],
+              [-59.6048, 13.2658]
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

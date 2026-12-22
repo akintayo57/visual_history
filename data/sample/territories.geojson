@@ -1,0 +1,51 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "territory_pcode": "GY-DEM",
+        "name": "Demerara",
+        "region": "British Guiana",
+        "era_label": "1834 Emancipation Snapshot"
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [-58.36, 6.86],
+              [-57.92, 6.86],
+              [-57.92, 6.55],
+              [-58.36, 6.55],
+              [-58.36, 6.86]
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "territory_pcode": "BB-STP",
+        "name": "Saint Peter",
+        "region": "Barbados",
+        "era_label": "1834 Emancipation Snapshot"
+      },
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [
+          [
+            [
+              [-59.66, 13.30],
+              [-59.56, 13.30],
+              [-59.56, 13.21],
+              [-59.66, 13.21],
+              [-59.66, 13.30]
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

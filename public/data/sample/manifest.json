@@ -1,0 +1,33 @@
+{
+  "dataset_name": "sample",
+  "era_label": "1834 Emancipation Snapshot",
+  "built_at_utc": "2026-12-22T16:05:14Z",
+  "crs": "EPSG:4326",
+  "total_territories": 2,
+  "total_estates": 10,
+  "located_estates": 9,
+  "unlocated_estates": 1,
+  "total_polygons": 4,
+  "polygon_coverage_pct": 40.0,
+  "total_sources": 3,
+  "territories": [
+    {
+      "territory_pcode": "GY-DEM",
+      "name": "Demerara",
+      "region": "British Guiana",
+      "estate_count": 6,
+      "located_count": 5,
+      "polygon_count": 2,
+      "polygon_coverage_pct": 33.3
+    },
+    {
+      "territory_pcode": "BB-STP",
+      "name": "Saint Peter",
+      "region": "Barbados",
+      "estate_count": 4,
+      "located_count": 4,
+      "polygon_count": 2,
+      "polygon_coverage_pct": 50.0
+    }
+  ]
+}

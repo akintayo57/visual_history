@@ -1,0 +1,220 @@
+{
+  "$defs": {
+    "EstatePointProperties": {
+      "properties": {
+        "estate_pcode": {
+          "pattern": "^[A-Z]{2}-[A-Z0-9]{2,5}-E\\d{4}$",
+          "title": "Estate Pcode",
+          "type": "string"
+        },
+        "territory_pcode": {
+          "pattern": "^[A-Z]{2}-[A-Z0-9]{2,5}$",
+          "title": "Territory Pcode",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "alt_names": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Alt Names",
+          "type": "array"
+        },
+        "estate_type": {
+          "$ref": "#/$defs/EstateType",
+          "default": "unknown"
+        },
+        "status": {
+          "$ref": "#/$defs/EstateStatus",
+          "default": "unknown"
+        },
+        "valid_from": {
+          "anyOf": [
+            {
+              "maximum": 2026,
+              "minimum": 1500,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Valid From"
+        },
+        "valid_to": {
+          "anyOf": [
+            {
+              "maximum": 2026,
+              "minimum": 1500,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Valid To"
+        },
+        "geocode_confidence": {
+          "$ref": "#/$defs/GeocodeConfidence",
+          "default": "unlocated"
+        },
+        "enslaved_count": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enslaved Count"
+        },
+        "primary_source_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Primary Source Ids",
+          "type": "array"
+        },
+        "district": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "District"
+        },
+        "enslaved_count_notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Enslaved Count Notes"
+        },
+        "has_polygon": {
+          "default": false,
+          "title": "Has Polygon",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "estate_pcode",
+        "territory_pcode",
+        "name",
+        "primary_source_ids"
+      ],
+      "title": "EstatePointProperties",
+      "type": "object"
+    },
+    "EstateStatus": {
+      "enum": [
+        "active",
+        "abandoned",
+        "amalgamated",
+        "subdivided",
+        "unknown"
+      ],
+      "title": "EstateStatus",
+      "type": "string"
+    },
+    "EstateType": {
+      "enum": [
+        "sugar",
+        "coffee",
+        "cotton",
+        "provision",
+        "mixed",
+        "pen",
+        "unknown"
+      ],
+      "title": "EstateType",
+      "type": "string"
+    },
+    "GeocodeConfidence": {
+      "enum": [
+        "verified_survey",
+        "historical_map_georef",
+        "parish_centroid",
+        "estimated_linear_order",
+        "unlocated"
+      ],
+      "title": "GeocodeConfidence",
+      "type": "string"
+    },
+    "PointGeometry": {
+      "properties": {
+        "type": {
+          "const": "Point",
+          "default": "Point",
+          "title": "Type",
+          "type": "string"
+        },
+        "coordinates": {
+          "description": "[longitude, latitude] in EPSG:4326",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Coordinates",
+          "type": "array"
+        }
+      },
+      "required": [
+        "coordinates"
+      ],
+      "title": "PointGeometry",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "type": {
+      "const": "Feature",
+      "default": "Feature",
+      "title": "Type",
+      "type": "string"
+    },
+    "geometry": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PointGeometry"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "properties": {
+      "$ref": "#/$defs/EstatePointProperties"
+    }
+  },
+  "required": [
+    "properties"
+  ],
+  "title": "EstatePointFeature",
+  "type": "object"
+}

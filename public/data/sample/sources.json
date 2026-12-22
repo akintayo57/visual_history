@@ -1,0 +1,23 @@
+[
+  {
+    "source_id": "SRC-SAMPLE-GY-1834",
+    "title": "Sample British Guiana Emancipation Estate Return (Synthetic Seed)",
+    "repository": "Visual History Sample Archive",
+    "url": "https://github.com/akintayo57/visual_history",
+    "citation_text": "Synthetic sample dataset demonstrating Layer A\u2013D schema for Demerara (GY-DEM)."
+  },
+  {
+    "source_id": "SRC-SAMPLE-BB-1834",
+    "title": "Sample Barbados Parish Plantation Register (Synthetic Seed)",
+    "repository": "Visual History Sample Archive",
+    "url": "https://github.com/akintayo57/visual_history",
+    "citation_text": "Synthetic sample dataset demonstrating Layer A\u2013D schema for St. Peter, Barbados (BB-STP)."
+  },
+  {
+    "source_id": "SRC-SAMPLE-SURVEY-1832",
+    "title": "Sample Colonial Cadastral Lot Plan (1832)",
+    "repository": "Visual History Cartographic Seed",
+    "url": "https://github.com/akintayo57/visual_history",
+    "citation_text": "Synthetic multi-parcel estate boundary plan for end-to-end MultiPolygon validation."
+  }
+]

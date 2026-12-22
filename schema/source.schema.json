@@ -1,0 +1,44 @@
+{
+  "properties": {
+    "source_id": {
+      "pattern": "^SRC-[A-Z0-9-]+$",
+      "title": "Source Id",
+      "type": "string"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "repository": {
+      "minLength": 1,
+      "title": "Repository",
+      "type": "string"
+    },
+    "url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Url"
+    },
+    "citation_text": {
+      "minLength": 1,
+      "title": "Citation Text",
+      "type": "string"
+    }
+  },
+  "required": [
+    "source_id",
+    "title",
+    "repository",
+    "citation_text"
+  ],
+  "title": "ArchivalSource",
+  "type": "object"
+}
