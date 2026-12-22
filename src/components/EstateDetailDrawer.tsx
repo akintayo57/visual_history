@@ -9,23 +9,28 @@ import type {
   ArchivalSource,
   EstatePointFeature,
   EstatePolygonFeature,
+  MunicipalWardFeature,
 } from "../types/registry";
 
 interface EstateDetailDrawerProps {
   estate: EstatePointFeature;
   footprint: EstatePolygonFeature | null;
+  containingWard: MunicipalWardFeature | null;
   sourcesById: Map<string, ArchivalSource>;
   onClose: () => void;
   onZoomToEstate: () => void;
+  onInspectWard: (ward: MunicipalWardFeature) => void;
   onResetView: () => void;
 }
 
 export const EstateDetailDrawer: React.FC<EstateDetailDrawerProps> = ({
   estate,
   footprint,
+  containingWard,
   sourcesById,
   onClose,
   onZoomToEstate,
+  onInspectWard,
   onResetView,
 }) => {
   const p = estate.properties;
@@ -107,6 +112,26 @@ export const EstateDetailDrawer: React.FC<EstateDetailDrawerProps> = ({
             <dd>{footprint ? "Digitized Footprint" : "Point-only"}</dd>
           </div>
         </dl>
+
+        {containingWard && (
+          <div className="cross-era-box">
+            <h3 className="section-label">Modern Civic Location</h3>
+            <button
+              type="button"
+              id="drawer-inspect-ward"
+              className="cross-era-link"
+              onClick={() => onInspectWard(containingWard)}
+            >
+              <span className="era-tag ward">WARD</span>
+              <span>
+                <strong>{containingWard.properties.name}</strong> ·{" "}
+                {containingWard.properties.municipality_name} (Region{" "}
+                {containingWard.properties.region_number})
+              </span>
+              <span aria-hidden="true">&rarr;</span>
+            </button>
+          </div>
+        )}
 
         {p.enslaved_count_notes && (
           <div>

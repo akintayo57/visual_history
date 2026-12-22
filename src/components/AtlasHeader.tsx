@@ -40,7 +40,7 @@ export const AtlasHeader: React.FC<AtlasHeaderProps> = ({
             aria-pressed={dataset === "guyana"}
             onClick={() => onDatasetChange("guyana")}
           >
-            British Guiana (1834)
+            British Guiana
           </button>
           <button
             type="button"

@@ -3,6 +3,7 @@ import { AtlasHeader } from "./components/AtlasHeader";
 import { EstateDetailDrawer } from "./components/EstateDetailDrawer";
 import { FilterSidebar } from "./components/FilterSidebar";
 import { PlantationMap, type PlantationMapHandle } from "./components/PlantationMap";
+import { findWardContainingPoint } from "./utils/spatial";
 import type {
   ArchivalSource,
   BasemapMode,
@@ -12,6 +13,7 @@ import type {
   EstatePolygonFeature,
   FeatureCollection,
   FilterState,
+  MunicipalWardFeature,
   RegistryManifest,
   TerritoryFeature,
   ThemeMode,
@@ -61,6 +63,7 @@ export default function App() {
   const [polygons, setPolygons] = useState<FeatureCollection<EstatePolygonFeature> | null>(null);
   const [sources, setSources] = useState<ArchivalSource[]>([]);
   const [manifest, setManifest] = useState<RegistryManifest | null>(null);
+  const [wards, setWards] = useState<MunicipalWardFeature[]>([]);
 
   // Sync theme to DOM
   useEffect(() => {
@@ -71,6 +74,22 @@ export default function App() {
       // Ignore storage errors
     }
   }, [theme]);
+
+  // Load Guyana municipal wards once for cross-era Plantation <-> Ward links
+  useEffect(() => {
+    let active = true;
+    fetch("./data/context/guyana-municipal-wards.geojson")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((fc: FeatureCollection<MunicipalWardFeature> | null) => {
+        if (active && fc?.features) setWards(fc.features);
+      })
+      .catch(() => {
+        // Optional context file
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Fetch active dataset (Layers A–D + manifest)
   useEffect(() => {
@@ -179,6 +198,12 @@ export default function App() {
   const selectedEstate = selectedPcode ? estatesByPcode.get(selectedPcode) ?? null : null;
   const selectedFootprint = selectedPcode ? footprintsByEstate.get(selectedPcode) ?? null : null;
 
+  const selectedEstateWard = useMemo(() => {
+    if (dataset !== "guyana" || !selectedEstate?.geometry || wards.length === 0) return null;
+    const [lon, lat] = selectedEstate.geometry.coordinates;
+    return findWardContainingPoint(lon, lat, wards);
+  }, [dataset, selectedEstate, wards]);
+
   const handleSelectEstate = useCallback(
     (estate: EstatePointFeature) => {
       const pcode = estate.properties.estate_pcode;
@@ -195,6 +220,10 @@ export default function App() {
     },
     [estatesByPcode, handleSelectEstate]
   );
+
+  const handleInspectWard = useCallback((ward: MunicipalWardFeature) => {
+    mapRef.current?.focusWard(ward);
+  }, []);
 
   const handleSelectTerritory = useCallback(
     (territoryPcode: string) => {
@@ -236,9 +265,11 @@ export default function App() {
             <EstateDetailDrawer
               estate={selectedEstate}
               footprint={selectedFootprint}
+              containingWard={selectedEstateWard}
               sourcesById={sourcesById}
               onClose={() => setSelectedPcode(null)}
               onZoomToEstate={() => mapRef.current?.flyToEstate(selectedEstate, selectedFootprint)}
+              onInspectWard={handleInspectWard}
               onResetView={handleResetView}
             />
           ) : (
@@ -275,9 +306,11 @@ export default function App() {
           colorBy={colorBy}
           onColorByChange={setColorBy}
           territories={territories}
+          allEstates={estates}
           filteredEstates={filteredEstates}
           polygons={polygons}
           manifest={manifest}
+          wards={wards}
           selectedPcode={selectedPcode}
           onSelectEstateByPcode={handleSelectEstateByPcode}
           onResetView={handleResetView}

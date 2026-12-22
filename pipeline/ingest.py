@@ -266,6 +266,7 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
         "Essequibo": "GY-ESS",
         "Berbice": "GY-BER",
     }
+    county_exact: dict[str, Any] = {}
     county_buffers: dict[str, Any] = {}
     territories: list[dict[str, Any]] = []
 
@@ -273,7 +274,9 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
         cname = feat["properties"]["name"].strip()
         tpcode = county_to_pcode[cname]
         mpoly = to_multipolygon(feat["geometry"], simplify_tol=0.0015, ndigits=5)
-        county_buffers[tpcode] = make_valid(shape(mpoly)).buffer(0.045)
+        exact_shape = make_valid(shape(mpoly))
+        county_exact[tpcode] = exact_shape
+        county_buffers[tpcode] = exact_shape.buffer(0.045)
         territories.append(
             {
                 "type": "Feature",
@@ -302,6 +305,9 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
 
     def infer_tpcode_from_point(lon: float, lat: float) -> str:
         pt = Point(lon, lat)
+        for tpcode, poly in county_exact.items():
+            if poly.contains(pt):
+                return tpcode
         for tpcode, poly in county_buffers.items():
             if poly.contains(pt):
                 return tpcode
@@ -466,6 +472,16 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
     raw_items.sort(key=lambda x: (x.get("county", "Unknown"), normalize_name(x.get("name", ""))))
     seen_pcode_in_run: set[str] = set()
 
+    # Verified historical estate -> modern village / GeoNames lookup aliases (no fabricated coordinates)
+    historical_geo_aliases: dict[tuple[str, str], str] = {
+        ("GY-DEM", "northbrook"): "victoria",
+        ("GY-DEM", "new orange nassau"): "buxton",
+        ("GY-DEM", "schoon ord"): "schoonord",
+        ("GY-DEM", "thomas"): "thomas lands",
+        ("GY-BER", "hollandia en zeelandia"): "hollandia",
+        ("GY-BER", "de dageraad"): "old dageraad",
+    }
+
     for item in raw_items:
         raw_county = (item.get("county") or "Unknown").strip()
         tpcode = county_to_pcode.get(raw_county, "GY-BG")
@@ -475,10 +491,15 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
             continue
 
         # Attempt spatial geocoding (Tier 1 polygons -> Tier 2 GeoNames/Gazetteer)
-        m1, s1 = match_pool(nkey, tpcode, t1_by_terr, 80)
+        geo_key = historical_geo_aliases.get((tpcode, nkey), nkey)
+        m1, s1 = match_pool(geo_key, tpcode, t1_by_terr, 80)
+        if not m1 and geo_key != nkey:
+            m1, s1 = match_pool(nkey, tpcode, t1_by_terr, 80)
         m2, s2 = (None, 0)
         if not m1 or s1 < 92:
-            m2, s2 = match_pool(nkey, tpcode, t2_by_terr, 80)
+            m2, s2 = match_pool(geo_key, tpcode, t2_by_terr, 80)
+            if not m2 and geo_key != nkey:
+                m2, s2 = match_pool(nkey, tpcode, t2_by_terr, 80)
 
         chosen = None
         geo_conf = "unlocated"

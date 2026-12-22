@@ -1,10 +1,12 @@
 import React, { useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import maplibregl, { type GeoJSONSource, type StyleSpecification } from "maplibre-gl";
+import { NOTABLE_ESTATE_MAP } from "../constants/notableEstates";
 import {
   ESTATE_TYPE_META,
   GEOCODE_CONFIDENCE_META,
   TERRITORY_COLORS,
 } from "../constants/styles";
+import { findEstatesInsideWard } from "../utils/spatial";
 import type {
   BasemapMode,
   ColorByMode,
@@ -25,6 +27,7 @@ export interface PlantationMapHandle {
   flyToEstate: (estate: EstatePointFeature, footprint: EstatePolygonFeature | null) => void;
   fitToFeatures: (estates: EstatePointFeature[], territories: TerritoryFeature[]) => void;
   fitToTerritory: (territoryPcode: string, territories: TerritoryFeature[]) => void;
+  focusWard: (ward: MunicipalWardFeature) => void;
 }
 
 interface PlantationMapProps {
@@ -35,12 +38,57 @@ interface PlantationMapProps {
   colorBy: ColorByMode;
   onColorByChange: (mode: ColorByMode) => void;
   territories: FeatureCollection<TerritoryFeature> | null;
+  allEstates: EstatePointFeature[];
   filteredEstates: EstatePointFeature[];
   polygons: FeatureCollection<EstatePolygonFeature> | null;
   manifest: RegistryManifest | null;
+  wards: MunicipalWardFeature[];
   selectedPcode: string | null;
   onSelectEstateByPcode: (pcode: string) => void;
   onResetView: () => void;
+}
+
+const PLANTATION_LAYER_IDS = [
+  "territories-fill",
+  "territories-outline",
+  "territory-badges",
+  "estates-polygons-tint",
+  "estates-polygons-fill",
+  "estates-polygons-surveyed",
+  "estates-polygons-georef",
+  "estates-polygons-inferred",
+  "estates-polygons-buffer",
+  "estates-polygons-selected",
+  "clusters",
+  "cluster-count",
+  "unclustered-point",
+  "selected-point-ring",
+];
+
+const NOTABLE_LAYER_IDS = ["notable-halo", "notable-point", "notable-label"];
+
+function createHatchImageData(isDark: boolean): { width: number; height: number; data: Uint8Array } {
+  const size = 12;
+  const data = new Uint8Array(size * size * 4);
+  // Warm terracotta hatch stripes on transparent backing
+  const r = isDark ? 235 : 163;
+  const g = isDark ? 128 : 61;
+  const b = isDark ? 92 : 32;
+  const stripeAlpha = isDark ? 112 : 95;
+  const baseAlpha = isDark ? 22 : 18;
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = (y * size + x) * 4;
+      const diag = (x + y) % size;
+      const onStripe = diag === 0 || diag === 1;
+      data[idx] = r;
+      data[idx + 1] = g;
+      data[idx + 2] = b;
+      data[idx + 3] = onStripe ? stripeAlpha : baseAlpha;
+    }
+  }
+  return { width: size, height: size, data };
 }
 
 function computeGeometryBounds(
@@ -200,9 +248,11 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       colorBy,
       onColorByChange,
       territories,
+      allEstates,
       filteredEstates,
       polygons,
       manifest,
+      wards,
       selectedPcode,
       onSelectEstateByPcode,
       onResetView,
@@ -212,25 +262,52 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
     const containerRef = useRef<HTMLDivElement | null>(null);
     const mapRef = useRef<maplibregl.Map | null>(null);
     const popupRef = useRef<maplibregl.Popup | null>(null);
+
     const [styleReadyVersion, setStyleReadyVersion] = useState(0);
     const [zoomLevel, setZoomLevel] = useState(6.6);
     const [cursorCoords, setCursorCoords] = useState("6.801° N, 58.155° W");
-    const [showContext, setShowContext] = useState(false);
+
+    // Independent layer visibility toggles
+    const [showPlantations, setShowPlantations] = useState(true);
+    const [showNotable, setShowNotable] = useState(false);
+    const [showRegions, setShowRegions] = useState(false);
+    const [showTowns, setShowTowns] = useState(false);
+    const [showWards, setShowWards] = useState(false);
+
+    const [regionsFc, setRegionsFc] = useState<GeoJSON.FeatureCollection | null>(null);
     const [municipalities, setMunicipalities] = useState<MunicipalityFeature[]>([]);
-    const [wards, setWards] = useState<MunicipalWardFeature[]>([]);
     const [activeTownId, setActiveTownId] = useState<string | null>(null);
     const [selectedWard, setSelectedWard] = useState<MunicipalWardFeature | null>(null);
-
-    const contextCacheRef = useRef<{
-      regions: GeoJSON.FeatureCollection;
-      munis: FeatureCollection<MunicipalityFeature>;
-      wards: FeatureCollection<MunicipalWardFeature>;
-    } | null>(null);
+    const [hoveredWardId, setHoveredWardId] = useState<string>("");
 
     const munisRef = useRef<MunicipalityFeature[]>(municipalities);
     munisRef.current = municipalities;
     const wardsRef = useRef<MunicipalWardFeature[]>(wards);
     wardsRef.current = wards;
+
+    // Fetch regions & municipalities GeoJSON once when any civic layer is enabled
+    useEffect(() => {
+      if (dataset !== "guyana") return;
+      if (!showRegions && !showTowns && !showWards) return;
+      if (regionsFc && municipalities.length > 0) return;
+
+      let cancelled = false;
+      Promise.all([
+        fetch("./data/context/guyana-regions.geojson").then((r) => r.json()),
+        fetch("./data/context/guyana-municipalities.geojson").then((r) => r.json()),
+      ])
+        .then(([reg, munis]: [GeoJSON.FeatureCollection, FeatureCollection<MunicipalityFeature>]) => {
+          if (cancelled) return;
+          setRegionsFc(reg);
+          setMunicipalities(munis.features ?? []);
+        })
+        .catch(() => {
+          // Optional civic context layers
+        });
+      return () => {
+        cancelled = true;
+      };
+    }, [dataset, showRegions, showTowns, showWards, regionsFc, municipalities.length]);
 
     const wardCountsByTown = useMemo(() => {
       const counts = new Map<string, number>();
@@ -265,6 +342,35 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       [territories, manifest]
     );
 
+    // Independent Notable Historic Estates GeoJSON (Guyana only, concise labels, no descriptions)
+    const notableGeoJson = useMemo(() => {
+      if (dataset !== "guyana") {
+        return { type: "FeatureCollection" as const, features: [] };
+      }
+      const features = allEstates
+        .filter((e) => e.geometry !== null && NOTABLE_ESTATE_MAP.has(e.properties.estate_pcode))
+        .map((e) => {
+          const entry = NOTABLE_ESTATE_MAP.get(e.properties.estate_pcode)!;
+          return {
+            type: "Feature" as const,
+            geometry: e.geometry!,
+            properties: {
+              estate_pcode: e.properties.estate_pcode,
+              name: entry.label ?? e.properties.name,
+              estate_type: e.properties.estate_type,
+              enslaved_count: e.properties.enslaved_count,
+              territory_pcode: e.properties.territory_pcode,
+            },
+          };
+        });
+      return { type: "FeatureCollection" as const, features };
+    }, [dataset, allEstates]);
+
+    const overlappingEstatesForWard = useMemo(() => {
+      if (!selectedWard || dataset !== "guyana") return [];
+      return findEstatesInsideWard(selectedWard, allEstates);
+    }, [selectedWard, dataset, allEstates]);
+
     const selectCallbackRef = useRef(onSelectEstateByPcode);
     selectCallbackRef.current = onSelectEstateByPcode;
 
@@ -273,18 +379,24 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       territoryLabelsGeoJson,
       locatedGeoJson,
       visiblePolygonsGeoJson,
+      notableGeoJson,
       colorBy,
       selectedPcode,
       theme,
+      showPlantations,
+      showNotable,
     });
     latestRef.current = {
       territories,
       territoryLabelsGeoJson,
       locatedGeoJson,
       visiblePolygonsGeoJson,
+      notableGeoJson,
       colorBy,
       selectedPcode,
       theme,
+      showPlantations,
+      showNotable,
     };
 
     // Initialize MapLibre instance
@@ -319,7 +431,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
         setCursorCoords(`${Math.abs(lat).toFixed(3)}° ${ns}, ${Math.abs(lng).toFixed(3)}° ${ew}`);
       });
 
-      // Register layer interaction handlers once (MapLibre preserves them across setStyle)
+      // Register interaction handlers once (persisted across setStyle)
       map.on("click", "clusters", async (e) => {
         const features = map.queryRenderedFeatures(e.point, { layers: ["clusters"] });
         const clusterId = features[0]?.properties?.cluster_id;
@@ -335,28 +447,35 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
         }
       });
 
+      map.on("click", "notable-point", (e) => {
+        const pcode = e.features?.[0]?.properties?.estate_pcode;
+        if (pcode) selectCallbackRef.current(String(pcode));
+      });
+
       map.on("click", "unclustered-point", (e) => {
         const pcode = e.features?.[0]?.properties?.estate_pcode;
         if (pcode) selectCallbackRef.current(String(pcode));
       });
 
       map.on("click", "estates-polygons-fill", (e) => {
+        const priority = ["notable-point", "unclustered-point", "clusters"].filter((id) =>
+          Boolean(map.getLayer(id))
+        );
+        if (priority.length > 0 && map.queryRenderedFeatures(e.point, { layers: priority }).length > 0) {
+          return;
+        }
         const pcode = e.features?.[0]?.properties?.estate_pcode;
         if (pcode) selectCallbackRef.current(String(pcode));
       });
 
-      // Click a municipality at low/mid zoom to zoom into its wards & neighbourhoods
-      map.on("click", "ctx-munis-fill", (e) => {
-        const priorityLayers = ["clusters", "unclustered-point", "estates-polygons-fill"].filter(
+      // Click a town boundary to zoom into that town
+      map.on("click", "ctx-munis-hit", (e) => {
+        const priority = ["notable-point", "unclustered-point", "clusters", "ctx-wards-hit"].filter(
           (id) => Boolean(map.getLayer(id))
         );
-        if (
-          priorityLayers.length > 0 &&
-          map.queryRenderedFeatures(e.point, { layers: priorityLayers }).length > 0
-        ) {
+        if (priority.length > 0 && map.queryRenderedFeatures(e.point, { layers: priority }).length > 0) {
           return;
         }
-        if (map.getZoom() >= 10.2) return;
         const mid = e.features?.[0]?.properties?.id;
         const match = munisRef.current.find((m) => m.properties.id === mid);
         if (!match) return;
@@ -367,15 +486,12 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
         }
       });
 
-      // Click a municipal ward / neighbourhood / constituency at high zoom to inspect it
-      map.on("click", "ctx-wards-fill", (e) => {
-        const priorityLayers = ["clusters", "unclustered-point"].filter((id) =>
+      // Click a municipal ward to inspect it (yields to point markers when directly overlapping)
+      map.on("click", "ctx-wards-hit", (e) => {
+        const priority = ["notable-point", "unclustered-point", "clusters"].filter((id) =>
           Boolean(map.getLayer(id))
         );
-        if (
-          priorityLayers.length > 0 &&
-          map.queryRenderedFeatures(e.point, { layers: priorityLayers }).length > 0
-        ) {
+        if (priority.length > 0 && map.queryRenderedFeatures(e.point, { layers: priority }).length > 0) {
           return;
         }
         const wid = e.features?.[0]?.properties?.ward_id;
@@ -384,6 +500,28 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           setSelectedWard(match);
           setActiveTownId(match.properties.municipality_id);
         }
+      });
+
+      // Hover tooltips with explicit era pill badges
+      map.on("mouseenter", "notable-point", (e) => {
+        map.getCanvas().style.cursor = "pointer";
+        const f = e.features?.[0];
+        if (!f || f.geometry.type !== "Point") return;
+        const p = f.properties;
+        const ens = p.enslaved_count ? ` · ${p.enslaved_count} enslaved` : "";
+        popup
+          .setLngLat(f.geometry.coordinates as [number, number])
+          .setHTML(
+            `<div class="maplibre-popup-card">` +
+              `<span class="popup-era notable">Notable Plantation</span><br/>` +
+              `<strong>${p.name}</strong><br/>` +
+              `<span>${p.estate_pcode} · ${p.estate_type}${ens}</span></div>`
+          )
+          .addTo(map);
+      });
+      map.on("mouseleave", "notable-point", () => {
+        map.getCanvas().style.cursor = "";
+        popup.remove();
       });
 
       map.on("mouseenter", "unclustered-point", (e) => {
@@ -395,7 +533,9 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
         popup
           .setLngLat(f.geometry.coordinates as [number, number])
           .setHTML(
-            `<div class="maplibre-popup-card"><strong>${p.name}</strong><br/>` +
+            `<div class="maplibre-popup-card">` +
+              `<span class="popup-era plantation">Historical Plantation</span><br/>` +
+              `<strong>${p.name}</strong><br/>` +
               `<span>${p.estate_pcode} · ${p.estate_type}${ens}</span></div>`
           )
           .addTo(map);
@@ -405,14 +545,21 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
         popup.remove();
       });
 
-      map.on("mousemove", "ctx-wards-fill", (e) => {
-        const overPoint =
-          map.getLayer("unclustered-point") &&
-          map.queryRenderedFeatures(e.point, { layers: ["unclustered-point"] }).length > 0;
-        if (overPoint) return;
+      map.on("mousemove", "ctx-wards-hit", (e) => {
+        const pointLayers = ["notable-point", "unclustered-point"].filter((id) =>
+          Boolean(map.getLayer(id))
+        );
+        if (
+          pointLayers.length > 0 &&
+          map.queryRenderedFeatures(e.point, { layers: pointLayers }).length > 0
+        ) {
+          setHoveredWardId("");
+          return;
+        }
         map.getCanvas().style.cursor = "pointer";
         const p = e.features?.[0]?.properties;
         if (!p) return;
+        setHoveredWardId(String(p.ward_id ?? ""));
         const popNote = p.population_2012
           ? ` · Pop. ${Number(p.population_2012).toLocaleString()}`
           : "";
@@ -420,13 +567,16 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
         popup
           .setLngLat(e.lngLat)
           .setHTML(
-            `<div class="maplibre-popup-card"><strong>${p.name}</strong><br/>` +
-              `<span>${p.municipality_name} · ${p.subdivision_type}${areaNote}${popNote}</span></div>`
+            `<div class="maplibre-popup-card">` +
+              `<span class="popup-era ward">Modern Ward · ${p.municipality_name}</span><br/>` +
+              `<strong>${p.name}</strong><br/>` +
+              `<span>${p.subdivision_type}${areaNote}${popNote}</span></div>`
           )
           .addTo(map);
       });
-      map.on("mouseleave", "ctx-wards-fill", () => {
+      map.on("mouseleave", "ctx-wards-hit", () => {
         map.getCanvas().style.cursor = "";
+        setHoveredWardId("");
         popup.remove();
       });
 
@@ -442,10 +592,10 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       map.on("mouseleave", "estates-polygons-fill", () => {
         map.getCanvas().style.cursor = "";
       });
-      map.on("mouseenter", "ctx-munis-fill", () => {
-        if (map.getZoom() < 10.2) map.getCanvas().style.cursor = "pointer";
+      map.on("mouseenter", "ctx-munis-hit", () => {
+        map.getCanvas().style.cursor = "pointer";
       });
-      map.on("mouseleave", "ctx-munis-fill", () => {
+      map.on("mouseleave", "ctx-munis-hit", () => {
         map.getCanvas().style.cursor = "";
       });
 
@@ -454,8 +604,16 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
         const isDark = cur.theme === "dark";
         const selectedStroke = isDark ? "#f5efe4" : "#191714";
         const selectedTarget = cur.selectedPcode ?? "";
+        const plantVis = cur.showPlantations ? "visible" : "none";
+        const notableVis = cur.showNotable ? "visible" : "none";
 
-        // Add data sources immediately populated with latest state (no wait on raster tiles)
+        // Register diagonal archival hatch pattern for Layer C plantation footprints
+        if (map.hasImage("plantation-hatch")) {
+          map.removeImage("plantation-hatch");
+        }
+        map.addImage("plantation-hatch", createHatchImageData(isDark));
+
+        // Add data sources immediately populated with latest state
         map.addSource("territories", {
           type: "geojson",
           data: (cur.territories ?? {
@@ -478,12 +636,17 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           clusterMaxZoom: 8,
           clusterRadius: 42,
         });
+        map.addSource("notable-estates", {
+          type: "geojson",
+          data: cur.notableGeoJson as unknown as GeoJSON.FeatureCollection,
+        });
 
-        // Layer A: Territories fill & outline
+        // Layer A: Historic Colony Territories
         map.addLayer({
           id: "territories-fill",
           type: "fill",
           source: "territories",
+          layout: { visibility: plantVis },
           paint: {
             "fill-color": [
               "match",
@@ -498,7 +661,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
               TERRITORY_COLORS["BB-STP"],
               "#7a6a58",
             ],
-            "fill-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.14, 9, 0.04],
+            "fill-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.12, 9, 0.03],
           },
         });
 
@@ -506,6 +669,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           id: "territories-outline",
           type: "line",
           source: "territories",
+          layout: { visibility: plantVis },
           paint: {
             "line-color": [
               "match",
@@ -522,25 +686,43 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
             ],
             "line-width": 1.6,
             "line-dasharray": [4, 3],
-            "line-opacity": 0.85,
+            "line-opacity": 0.8,
           },
         });
 
-        // Layer C: Estates Boundary Footprints (visible progressively at mid-high zoom >= 9.2)
+        // Layer C: Plantation Footprints — warm terracotta diagonal hatch pattern
         map.addLayer({
-          id: "estates-polygons-fill",
+          id: "estates-polygons-tint",
           type: "fill",
           source: "estates-polygons",
           minzoom: 9.2,
+          layout: { visibility: plantVis },
           paint: {
             "fill-color": "#a33d20",
             "fill-opacity": [
               "case",
               ["==", ["get", "estate_pcode"], selectedTarget],
-              0.38,
+              0.24,
+              0.04,
+            ],
+          },
+        });
+
+        map.addLayer({
+          id: "estates-polygons-fill",
+          type: "fill",
+          source: "estates-polygons",
+          minzoom: 9.2,
+          layout: { visibility: plantVis },
+          paint: {
+            "fill-pattern": "plantation-hatch",
+            "fill-opacity": [
+              "case",
+              ["==", ["get", "estate_pcode"], selectedTarget],
+              1,
               ["==", ["get", "boundary_confidence"], "approximate_buffer"],
-              0.12,
-              0.2,
+              0.65,
+              0.88,
             ],
           },
         });
@@ -552,6 +734,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           source: "estates-polygons",
           minzoom: 9.2,
           filter: ["==", ["get", "boundary_confidence"], "surveyed_plan"],
+          layout: { visibility: plantVis },
           paint: {
             "line-color": isDark ? "#f08a66" : "#7f2710",
             "line-width": 2.6,
@@ -565,10 +748,11 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           source: "estates-polygons",
           minzoom: 9.2,
           filter: ["==", ["get", "boundary_confidence"], "georeferenced_map"],
+          layout: { visibility: plantVis },
           paint: {
             "line-color": isDark ? "#e07a5f" : "#a33d20",
-            "line-width": 1.7,
-            "line-opacity": 0.88,
+            "line-width": 1.8,
+            "line-opacity": 0.9,
           },
         });
 
@@ -578,8 +762,9 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           source: "estates-polygons",
           minzoom: 9.2,
           filter: ["==", ["get", "boundary_confidence"], "inferred_adjacent_strips"],
+          layout: { visibility: plantVis },
           paint: {
-            "line-color": isDark ? "#67b2d6" : "#2b6c8f",
+            "line-color": isDark ? "#c98b5b" : "#9c4b1e",
             "line-width": 1.8,
             "line-dasharray": [5, 3],
             "line-opacity": 0.9,
@@ -592,6 +777,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           source: "estates-polygons",
           minzoom: 9.2,
           filter: ["==", ["get", "boundary_confidence"], "approximate_buffer"],
+          layout: { visibility: plantVis },
           paint: {
             "line-color": isDark ? "#e6b86a" : "#94641f",
             "line-width": 1.6,
@@ -605,6 +791,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           type: "line",
           source: "estates-polygons",
           filter: ["==", ["get", "estate_pcode"], selectedTarget],
+          layout: { visibility: plantVis },
           paint: {
             "line-color": selectedStroke,
             "line-width": 3,
@@ -618,6 +805,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           source: "territory-labels",
           maxzoom: 8.5,
           layout: {
+            visibility: plantVis,
             "text-field": ["get", "badge_label"],
             "text-font": ["Noto Sans Bold"],
             "text-size": 11.5,
@@ -636,6 +824,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           type: "circle",
           source: "estates-points",
           filter: ["has", "point_count"],
+          layout: { visibility: plantVis },
           paint: {
             "circle-color": [
               "step",
@@ -659,6 +848,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           source: "estates-points",
           filter: ["has", "point_count"],
           layout: {
+            visibility: plantVis,
             "text-field": ["get", "point_count_abbreviated"],
             "text-font": ["Noto Sans Bold"],
             "text-size": 11.5,
@@ -674,6 +864,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           type: "circle",
           source: "estates-points",
           filter: ["!", ["has", "point_count"]],
+          layout: { visibility: plantVis },
           paint: {
             "circle-color": colorMatchExpression(cur.colorBy) as maplibregl.ExpressionSpecification,
             "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 4.5, 11, 6, 14, 7.5],
@@ -688,11 +879,60 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           type: "circle",
           source: "estates-points",
           filter: ["==", ["get", "estate_pcode"], selectedTarget],
+          layout: { visibility: plantVis },
           paint: {
             "circle-radius": 11,
             "circle-color": "transparent",
             "circle-stroke-width": 2.6,
             "circle-stroke-color": selectedStroke,
+          },
+        });
+
+        // Separate Notable Plantations landmark layer (independent toggle, concise name labels only)
+        map.addLayer({
+          id: "notable-halo",
+          type: "circle",
+          source: "notable-estates",
+          layout: { visibility: notableVis },
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 9, 12, 12],
+            "circle-color": isDark ? "#e5a93c" : "#c78316",
+            "circle-opacity": 0.24,
+            "circle-stroke-width": 1.6,
+            "circle-stroke-color": isDark ? "#f0bc58" : "#9c620a",
+          },
+        });
+
+        map.addLayer({
+          id: "notable-point",
+          type: "circle",
+          source: "notable-estates",
+          layout: { visibility: notableVis },
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 4.5, 12, 6.2],
+            "circle-color": isDark ? "#f2b84b" : "#b86b0b",
+            "circle-stroke-width": 1.6,
+            "circle-stroke-color": isDark ? "#1b1713" : "#fffaf0",
+          },
+        });
+
+        map.addLayer({
+          id: "notable-label",
+          type: "symbol",
+          source: "notable-estates",
+          layout: {
+            visibility: notableVis,
+            "text-field": ["get", "name"],
+            "text-font": ["Noto Sans Bold"],
+            "text-size": ["interpolate", ["linear"], ["zoom"], 6, 10, 11, 11.5],
+            "text-offset": [0, 1.35],
+            "text-max-width": 11,
+            "text-allow-overlap": false,
+          },
+          paint: {
+            "text-color": isDark ? "#f7d58b" : "#6e3d05",
+            "text-halo-color": isDark ? "#1a1714" : "#fffaf0",
+            "text-halo-width": 1.8,
           },
         });
 
@@ -717,8 +957,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       mapRef.current.setStyle(buildBasemapStyle(basemap, theme));
     }, [basemap, theme]);
 
-    // Sync GeoJSON sources whenever data or style updates (check source existence rather than isStyleLoaded,
-    // which returns false while raster basemap tiles are still in-flight)
+    // Sync GeoJSON sources whenever data or style updates
     useEffect(() => {
       const map = mapRef.current;
       if (!map || !map.getSource("estates-points")) return;
@@ -742,13 +981,33 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       if (polySrc) {
         polySrc.setData(visiblePolygonsGeoJson as unknown as GeoJSON.FeatureCollection);
       }
+
+      const notableSrc = map.getSource("notable-estates") as GeoJSONSource | undefined;
+      if (notableSrc) {
+        notableSrc.setData(notableGeoJson as unknown as GeoJSON.FeatureCollection);
+      }
     }, [
       styleReadyVersion,
       territories,
       territoryLabelsGeoJson,
       locatedGeoJson,
       visiblePolygonsGeoJson,
+      notableGeoJson,
     ]);
+
+    // Toggle Plantations & Notable layer visibility independently
+    useEffect(() => {
+      const map = mapRef.current;
+      if (!map || !map.getLayer("unclustered-point")) return;
+      const plantVis = showPlantations ? "visible" : "none";
+      PLANTATION_LAYER_IDS.forEach((id) => {
+        if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", plantVis);
+      });
+      const notableVis = showNotable && dataset === "guyana" ? "visible" : "none";
+      NOTABLE_LAYER_IDS.forEach((id) => {
+        if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", notableVis);
+      });
+    }, [showPlantations, showNotable, dataset, styleReadyVersion]);
 
     // Sync point coloring mode (estate_type vs geocode_confidence)
     useEffect(() => {
@@ -770,285 +1029,359 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       if (map.getLayer("estates-polygons-selected")) {
         map.setFilter("estates-polygons-selected", ["==", ["get", "estate_pcode"], target]);
       }
+      if (map.getLayer("estates-polygons-tint")) {
+        map.setPaintProperty("estates-polygons-tint", "fill-opacity", [
+          "case",
+          ["==", ["get", "estate_pcode"], target],
+          0.24,
+          0.04,
+        ]);
+      }
       if (map.getLayer("estates-polygons-fill")) {
         map.setPaintProperty("estates-polygons-fill", "fill-opacity", [
           "case",
           ["==", ["get", "estate_pcode"], target],
-          0.38,
+          1,
           ["==", ["get", "boundary_confidence"], "approximate_buffer"],
-          0.12,
-          0.2,
+          0.65,
+          0.88,
         ]);
       }
     }, [selectedPcode, styleReadyVersion]);
 
-    // Optional Guyana Regions, 10 Municipalities & 147 Neighbourhoods/Wards overlays
+    // Independent Layer: Guyana 10 Administrative Regions
     useEffect(() => {
       const map = mapRef.current;
       if (!map || !map.getLayer("territories-outline")) return;
 
-      const ctxLayers = [
-        "ctx-regions-line",
-        "ctx-munis-fill",
-        "ctx-munis-line",
-        "ctx-munis-labels",
-        "ctx-wards-fill",
-        "ctx-wards-line",
-        "ctx-wards-selected",
-        "ctx-wards-labels",
-      ];
-      const ctxSources = [
-        "ctx-regions",
-        "ctx-munis",
-        "ctx-munis-centroids",
-        "ctx-wards",
-        "ctx-wards-centroids",
-      ];
-
       const cleanup = () => {
-        ctxLayers.forEach((id) => {
+        ["ctx-regions-line", "ctx-regions-labels"].forEach((id) => {
           if (map.getLayer(id)) map.removeLayer(id);
         });
-        ctxSources.forEach((id) => {
+        ["ctx-regions", "ctx-regions-centroids"].forEach((id) => {
           if (map.getSource(id)) map.removeSource(id);
         });
       };
 
       cleanup();
-      if (!showContext || dataset !== "guyana") {
+      if (!showRegions || dataset !== "guyana" || !regionsFc) return;
+
+      const isDark = theme === "dark";
+      const regCentroids: GeoJSON.FeatureCollection = {
+        type: "FeatureCollection",
+        features: regionsFc.features
+          .map((f) => {
+            const b = computeGeometryBounds(f.geometry as PolygonGeometry | MultiPolygonGeometry);
+            if (!b) return null;
+            const props = (f.properties ?? {}) as Record<string, unknown>;
+            return {
+              type: "Feature" as const,
+              geometry: {
+                type: "Point" as const,
+                coordinates: [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2],
+              },
+              properties: {
+                label: `R${props.regionNumber ?? ""} · ${props.name ?? ""}`,
+              },
+            };
+          })
+          .filter((x): x is NonNullable<typeof x> => x !== null),
+      };
+
+      map.addSource("ctx-regions", { type: "geojson", data: regionsFc });
+      map.addSource("ctx-regions-centroids", { type: "geojson", data: regCentroids });
+      map.addLayer(
+        {
+          id: "ctx-regions-line",
+          type: "line",
+          source: "ctx-regions",
+          paint: {
+            "line-color": isDark ? "#a89f93" : "#5c5349",
+            "line-width": 1.35,
+            "line-dasharray": [6, 3],
+            "line-opacity": 0.72,
+          },
+        },
+        "territories-outline"
+      );
+      map.addLayer({
+        id: "ctx-regions-labels",
+        type: "symbol",
+        source: "ctx-regions-centroids",
+        maxzoom: 9.8,
+        layout: {
+          "text-field": ["upcase", ["get", "label"]],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 9.5,
+          "text-letter-spacing": 0.06,
+          "text-max-width": 10,
+        },
+        paint: {
+          "text-color": isDark ? "#c8bfb2" : "#4a433b",
+          "text-halo-color": isDark ? "#1a1714" : "#f7f3eb",
+          "text-halo-width": 1.5,
+        },
+      });
+
+      return () => {
+        if (mapRef.current && mapRef.current.getSource("ctx-regions")) cleanup();
+      };
+    }, [showRegions, dataset, regionsFc, theme, styleReadyVersion]);
+
+    // Independent Layer: Guyana 10 Official Towns & Cities (bold outer boundaries, no interior fill)
+    useEffect(() => {
+      const map = mapRef.current;
+      if (!map || !map.getLayer("territories-outline")) return;
+
+      const cleanup = () => {
+        ["ctx-munis-hit", "ctx-munis-line", "ctx-munis-labels"].forEach((id) => {
+          if (map.getLayer(id)) map.removeLayer(id);
+        });
+        ["ctx-munis", "ctx-munis-centroids"].forEach((id) => {
+          if (map.getSource(id)) map.removeSource(id);
+        });
+      };
+
+      cleanup();
+      if (!showTowns || dataset !== "guyana" || municipalities.length === 0) return;
+
+      const isDark = theme === "dark";
+      const townStroke = isDark ? "#8ea8f8" : "#2d437a";
+      const haloColor = isDark ? "#1a1714" : "#f7f3eb";
+
+      const munisFc: GeoJSON.FeatureCollection = {
+        type: "FeatureCollection",
+        features: municipalities as unknown as GeoJSON.Feature[],
+      };
+      const muniCentroids: GeoJSON.FeatureCollection = {
+        type: "FeatureCollection",
+        features: municipalities.map((m) => ({
+          type: "Feature",
+          geometry: {
+            type: "Point",
+            coordinates: [m.properties.centroidLng, m.properties.centroidLat],
+          },
+          properties: {
+            id: m.properties.id,
+            label: m.properties.name,
+          },
+        })),
+      };
+
+      map.addSource("ctx-munis", { type: "geojson", data: munisFc });
+      map.addSource("ctx-munis-centroids", { type: "geojson", data: muniCentroids });
+
+      // Transparent hit target so clicking a town zooms in without tinting the map
+      map.addLayer(
+        {
+          id: "ctx-munis-hit",
+          type: "fill",
+          source: "ctx-munis",
+          paint: { "fill-color": townStroke, "fill-opacity": 0.01 },
+        },
+        "estates-polygons-tint"
+      );
+      map.addLayer(
+        {
+          id: "ctx-munis-line",
+          type: "line",
+          source: "ctx-munis",
+          paint: {
+            "line-color": townStroke,
+            "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.8, 12, 2.8],
+            "line-opacity": 0.92,
+          },
+        },
+        "notable-halo"
+      );
+      map.addLayer({
+        id: "ctx-munis-labels",
+        type: "symbol",
+        source: "ctx-munis-centroids",
+        maxzoom: 12.2,
+        layout: {
+          "text-field": ["upcase", ["get", "label"]],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 10.5,
+          "text-letter-spacing": 0.08,
+          "text-offset": [0, -1.15],
+        },
+        paint: {
+          "text-color": isDark ? "#c8d7ff" : "#1f3263",
+          "text-halo-color": haloColor,
+          "text-halo-width": 1.8,
+        },
+      });
+
+      return () => {
+        if (mapRef.current && mapRef.current.getSource("ctx-munis")) cleanup();
+      };
+    }, [showTowns, dataset, municipalities, theme, styleReadyVersion]);
+
+    // Independent Layer: Guyana 147 Municipal Wards / Neighbourhoods (outline-only + hover/select fill + ALL-CAPS labels)
+    useEffect(() => {
+      const map = mapRef.current;
+      if (!map || !map.getLayer("territories-outline")) return;
+
+      const cleanup = () => {
+        [
+          "ctx-wards-hit",
+          "ctx-wards-hover",
+          "ctx-wards-selected-fill",
+          "ctx-wards-line",
+          "ctx-wards-selected-line",
+          "ctx-wards-labels",
+        ].forEach((id) => {
+          if (map.getLayer(id)) map.removeLayer(id);
+        });
+        ["ctx-wards", "ctx-wards-centroids"].forEach((id) => {
+          if (map.getSource(id)) map.removeSource(id);
+        });
+      };
+
+      cleanup();
+      if (!showWards || dataset !== "guyana" || wards.length === 0) {
         setSelectedWard(null);
-        setActiveTownId(null);
+        setHoveredWardId("");
         return;
       }
 
-      let cancelled = false;
       const isDark = theme === "dark";
-      const wardStroke = isDark ? "#6cc1e3" : "#1f5f7a";
-      const labelColor = isDark ? "#d9f0fa" : "#153f52";
+      const wardStroke = isDark ? "#6cc1e3" : "#146b87";
+      const wardLabelColor = isDark ? "#c4ecfc" : "#0e4d63";
       const haloColor = isDark ? "#1a1714" : "#f7f3eb";
 
-      const mountContext = (
-        regions: GeoJSON.FeatureCollection,
-        munis: FeatureCollection<MunicipalityFeature>,
-        wardsFc: FeatureCollection<MunicipalWardFeature>
-      ) => {
-        if (cancelled || !map.getLayer("territories-outline")) return;
-        if (map.getSource("ctx-regions")) cleanup();
-
-        setMunicipalities(munis.features);
-        setWards(wardsFc.features);
-
-        const wardCounts = new Map<string, number>();
-        wardsFc.features.forEach((w) => {
-          const mid = w.properties.municipality_id;
-          wardCounts.set(mid, (wardCounts.get(mid) ?? 0) + 1);
-        });
-
-        const muniCentroids: GeoJSON.FeatureCollection = {
-          type: "FeatureCollection",
-          features: munis.features.map((m) => {
-            const cnt = wardCounts.get(m.properties.id) ?? m.properties.subdivisions;
-            return {
-              type: "Feature",
-              geometry: {
-                type: "Point",
-                coordinates: [m.properties.centroidLng, m.properties.centroidLat],
-              },
-              properties: {
-                id: m.properties.id,
-                label: cnt > 1 ? `${m.properties.name} (${cnt})` : m.properties.name,
-              },
-            };
-          }),
-        };
-
-        const wardCentroids: GeoJSON.FeatureCollection = {
-          type: "FeatureCollection",
-          features: wardsFc.features.map((w) => ({
-            type: "Feature",
-            geometry: {
-              type: "Point",
-              coordinates: [w.properties.centroid_lon, w.properties.centroid_lat],
-            },
-            properties: {
-              ward_id: w.properties.ward_id,
-              name: w.properties.name,
-            },
-          })),
-        };
-
-        map.addSource("ctx-regions", { type: "geojson", data: regions });
-        map.addSource("ctx-munis", {
-          type: "geojson",
-          data: munis as unknown as GeoJSON.FeatureCollection,
-        });
-        map.addSource("ctx-munis-centroids", { type: "geojson", data: muniCentroids });
-        map.addSource("ctx-wards", {
-          type: "geojson",
-          data: wardsFc as unknown as GeoJSON.FeatureCollection,
-        });
-        map.addSource("ctx-wards-centroids", { type: "geojson", data: wardCentroids });
-
-        map.addLayer(
-          {
-            id: "ctx-regions-line",
-            type: "line",
-            source: "ctx-regions",
-            paint: {
-              "line-color": isDark ? "#9e9487" : "#4f463d",
-              "line-width": 1.1,
-              "line-opacity": 0.45,
-            },
+      const wardsFc: GeoJSON.FeatureCollection = {
+        type: "FeatureCollection",
+        features: wards as unknown as GeoJSON.Feature[],
+      };
+      const wardCentroids: GeoJSON.FeatureCollection = {
+        type: "FeatureCollection",
+        features: wards.map((w) => ({
+          type: "Feature",
+          geometry: {
+            type: "Point",
+            coordinates: [w.properties.centroid_lon, w.properties.centroid_lat],
           },
-          "territories-outline"
-        );
-
-        map.addLayer(
-          {
-            id: "ctx-munis-fill",
-            type: "fill",
-            source: "ctx-munis",
-            paint: {
-              "fill-color": wardStroke,
-              "fill-opacity": ["interpolate", ["linear"], ["zoom"], 6, 0.18, 10.5, 0.04],
-            },
+          properties: {
+            ward_id: w.properties.ward_id,
+            name: w.properties.name,
           },
-          "estates-polygons-fill"
-        );
-
-        map.addLayer(
-          {
-            id: "ctx-munis-line",
-            type: "line",
-            source: "ctx-munis",
-            paint: {
-              "line-color": wardStroke,
-              "line-width": ["interpolate", ["linear"], ["zoom"], 6, 1.5, 11, 2.2],
-              "line-opacity": 0.85,
-            },
-          },
-          "estates-polygons-fill"
-        );
-
-        // Zoom-responsive neighbourhoods, wards & constituencies (appear at z >= 9.8)
-        map.addLayer(
-          {
-            id: "ctx-wards-fill",
-            type: "fill",
-            source: "ctx-wards",
-            minzoom: 9.8,
-            paint: {
-              "fill-color": wardStroke,
-              "fill-opacity": 0.1,
-            },
-          },
-          "estates-polygons-fill"
-        );
-
-        map.addLayer(
-          {
-            id: "ctx-wards-line",
-            type: "line",
-            source: "ctx-wards",
-            minzoom: 9.8,
-            paint: {
-              "line-color": wardStroke,
-              "line-width": ["interpolate", ["linear"], ["zoom"], 10, 0.9, 13, 1.6],
-              "line-opacity": 0.82,
-            },
-          },
-          "estates-polygons-fill"
-        );
-
-        map.addLayer(
-          {
-            id: "ctx-wards-selected",
-            type: "line",
-            source: "ctx-wards",
-            minzoom: 9.8,
-            filter: ["==", ["get", "ward_id"], selectedWard?.properties.ward_id ?? ""],
-            paint: {
-              "line-color": isDark ? "#f5efe4" : "#0e2f3d",
-              "line-width": 2.8,
-            },
-          },
-          "estates-polygons-fill"
-        );
-
-        map.addLayer({
-          id: "ctx-munis-labels",
-          type: "symbol",
-          source: "ctx-munis-centroids",
-          maxzoom: 11.2,
-          layout: {
-            "text-field": ["get", "label"],
-            "text-font": ["Noto Sans Bold"],
-            "text-size": 11,
-            "text-offset": [0, -1.1],
-            "text-allow-overlap": false,
-          },
-          paint: {
-            "text-color": labelColor,
-            "text-halo-color": haloColor,
-            "text-halo-width": 1.8,
-          },
-        });
-
-        map.addLayer({
-          id: "ctx-wards-labels",
-          type: "symbol",
-          source: "ctx-wards-centroids",
-          minzoom: 11.0,
-          layout: {
-            "text-field": ["get", "name"],
-            "text-font": ["Noto Sans Bold"],
-            "text-size": ["interpolate", ["linear"], ["zoom"], 11, 9.5, 14, 11.5],
-            "text-max-width": 10,
-            "text-allow-overlap": false,
-          },
-          paint: {
-            "text-color": labelColor,
-            "text-halo-color": haloColor,
-            "text-halo-width": 1.6,
-          },
-        });
+        })),
       };
 
-      if (contextCacheRef.current) {
-        mountContext(
-          contextCacheRef.current.regions,
-          contextCacheRef.current.munis,
-          contextCacheRef.current.wards
-        );
-      } else {
-        Promise.all([
-          fetch("./data/context/guyana-regions.geojson").then((r) => r.json()),
-          fetch("./data/context/guyana-municipalities.geojson").then((r) => r.json()),
-          fetch("./data/context/guyana-municipal-wards.geojson").then((r) => r.json()),
-        ])
-          .then(([regions, munis, wardsFc]) => {
-            contextCacheRef.current = { regions, munis, wards: wardsFc };
-            mountContext(regions, munis, wardsFc);
-          })
-          .catch(() => {
-            // Context layers are optional
-          });
-      }
+      map.addSource("ctx-wards", { type: "geojson", data: wardsFc });
+      map.addSource("ctx-wards-centroids", { type: "geojson", data: wardCentroids });
+
+      // Outline-only by default: zero fill unless hovered or selected!
+      map.addLayer(
+        {
+          id: "ctx-wards-hit",
+          type: "fill",
+          source: "ctx-wards",
+          minzoom: 9.2,
+          paint: { "fill-color": wardStroke, "fill-opacity": 0.001 },
+        },
+        "estates-polygons-tint"
+      );
+
+      map.addLayer(
+        {
+          id: "ctx-wards-hover",
+          type: "fill",
+          source: "ctx-wards",
+          minzoom: 9.2,
+          filter: ["==", ["get", "ward_id"], hoveredWardId],
+          paint: { "fill-color": wardStroke, "fill-opacity": isDark ? 0.16 : 0.11 },
+        },
+        "estates-polygons-tint"
+      );
+
+      map.addLayer(
+        {
+          id: "ctx-wards-selected-fill",
+          type: "fill",
+          source: "ctx-wards",
+          minzoom: 9.2,
+          filter: ["==", ["get", "ward_id"], selectedWard?.properties.ward_id ?? ""],
+          paint: { "fill-color": wardStroke, "fill-opacity": isDark ? 0.22 : 0.14 },
+        },
+        "estates-polygons-tint"
+      );
+
+      map.addLayer(
+        {
+          id: "ctx-wards-line",
+          type: "line",
+          source: "ctx-wards",
+          minzoom: 9.2,
+          paint: {
+            "line-color": wardStroke,
+            "line-width": ["interpolate", ["linear"], ["zoom"], 9.5, 1.0, 13, 1.8],
+            "line-dasharray": [3, 2],
+            "line-opacity": 0.92,
+          },
+        },
+        "notable-halo"
+      );
+
+      map.addLayer(
+        {
+          id: "ctx-wards-selected-line",
+          type: "line",
+          source: "ctx-wards",
+          minzoom: 9.2,
+          filter: ["==", ["get", "ward_id"], selectedWard?.properties.ward_id ?? ""],
+          paint: {
+            "line-color": isDark ? "#e6f8ff" : "#0b3647",
+            "line-width": 2.8,
+          },
+        },
+        "notable-halo"
+      );
+
+      // ALL-CAPS civic typography to stay unmistakable from title-case historical plantations
+      map.addLayer({
+        id: "ctx-wards-labels",
+        type: "symbol",
+        source: "ctx-wards-centroids",
+        minzoom: 10.8,
+        layout: {
+          "text-field": ["upcase", ["get", "name"]],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": ["interpolate", ["linear"], ["zoom"], 11, 9, 14, 11],
+          "text-letter-spacing": 0.08,
+          "text-max-width": 10,
+          "text-allow-overlap": false,
+        },
+        paint: {
+          "text-color": wardLabelColor,
+          "text-halo-color": haloColor,
+          "text-halo-width": 1.6,
+        },
+      });
 
       return () => {
-        cancelled = true;
-        if (mapRef.current && mapRef.current.getSource("ctx-regions")) cleanup();
+        if (mapRef.current && mapRef.current.getSource("ctx-wards")) cleanup();
       };
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [showContext, dataset, theme, styleReadyVersion]);
+    }, [showWards, dataset, wards, theme, styleReadyVersion]);
 
-    // Sync selected municipal ward highlight
+    // Sync hovered & selected municipal ward filters without remounting layers
     useEffect(() => {
       const map = mapRef.current;
-      if (!map || !map.getLayer("ctx-wards-selected")) return;
+      if (!map) return;
+      if (map.getLayer("ctx-wards-hover")) {
+        map.setFilter("ctx-wards-hover", ["==", ["get", "ward_id"], hoveredWardId]);
+      }
       const wid = selectedWard?.properties.ward_id ?? "";
-      map.setFilter("ctx-wards-selected", ["==", ["get", "ward_id"], wid]);
-    }, [selectedWard, styleReadyVersion]);
+      if (map.getLayer("ctx-wards-selected-fill")) {
+        map.setFilter("ctx-wards-selected-fill", ["==", ["get", "ward_id"], wid]);
+      }
+      if (map.getLayer("ctx-wards-selected-line")) {
+        map.setFilter("ctx-wards-selected-line", ["==", ["get", "ward_id"], wid]);
+      }
+    }, [hoveredWardId, selectedWard, styleReadyVersion]);
 
     const jumpToTown = (muni: MunicipalityFeature) => {
       const map = mapRef.current;
@@ -1121,105 +1454,172 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           map.fitBounds(b, { padding: 52, maxZoom: 11, duration: 700 });
         }
       },
+      focusWard(ward) {
+        setShowWards(true);
+        setSelectedWard(ward);
+        setActiveTownId(ward.properties.municipality_id);
+        zoomToWard(ward);
+      },
     }));
 
+    const activeLayerNames: string[] = [];
+    if (showPlantations) activeLayerNames.push("Plantations");
+    if (showNotable && dataset === "guyana") activeLayerNames.push("Notable");
+    if (showRegions && dataset === "guyana") activeLayerNames.push("Regions");
+    if (showTowns && dataset === "guyana") activeLayerNames.push("Towns");
+    if (showWards && dataset === "guyana") activeLayerNames.push("Wards");
+
     const zoomTierLabel =
-      zoomLevel < 8.5
-        ? "Low Zoom · Clusters & Territory Badges"
-        : zoomLevel < 9.5
-          ? "Mid Zoom · Individual Estate Points"
-          : showContext && dataset === "guyana" && zoomLevel >= 9.8
-            ? "High Zoom · Footprints + Municipal Wards"
-            : "High Zoom · Points + Layer C Footprints";
+      activeLayerNames.length === 0
+        ? "Basemap Only"
+        : zoomLevel < 8.5
+          ? `Overview · ${activeLayerNames.join(" + ")}`
+          : `Detail · ${activeLayerNames.join(" + ")}`;
+
+    const showTownJumpStrip =
+      dataset === "guyana" && (showTowns || showWards) && municipalities.length > 0;
 
     return (
       <main className="map-stage" aria-label="Interactive plantation map">
         <div ref={containerRef} className="map-canvas" />
 
-        <div className="map-toolbar" role="toolbar" aria-label="Map styling controls">
-          <div className="seg-group" role="group" aria-label="Point color encoding">
-            <button
-              type="button"
-              id="color-by-type"
-              className={`seg-btn ${colorBy === "estate_type" ? "active" : ""}`}
-              onClick={() => onColorByChange("estate_type")}
-            >
-              By Type
-            </button>
-            <button
-              type="button"
-              id="color-by-confidence"
-              className={`seg-btn ${colorBy === "geocode_confidence" ? "active" : ""}`}
-              onClick={() => onColorByChange("geocode_confidence")}
-            >
-              By Confidence
+        <div className="map-controls-stack">
+          <div className="map-toolbar" role="toolbar" aria-label="Map styling controls">
+            <div className="seg-group" role="group" aria-label="Point color encoding">
+              <button
+                type="button"
+                id="color-by-type"
+                className={`seg-btn ${colorBy === "estate_type" ? "active" : ""}`}
+                onClick={() => onColorByChange("estate_type")}
+              >
+                By Type
+              </button>
+              <button
+                type="button"
+                id="color-by-confidence"
+                className={`seg-btn ${colorBy === "geocode_confidence" ? "active" : ""}`}
+                onClick={() => onColorByChange("geocode_confidence")}
+              >
+                By Confidence
+              </button>
+            </div>
+
+            <div className="seg-group" role="group" aria-label="Basemap">
+              <button
+                type="button"
+                id="basemap-atlas"
+                className={`seg-btn ${basemap === "atlas" ? "active" : ""}`}
+                onClick={() => onBasemapChange("atlas")}
+              >
+                Atlas
+              </button>
+              <button
+                type="button"
+                id="basemap-satellite"
+                className={`seg-btn ${basemap === "satellite" ? "active" : ""}`}
+                onClick={() => onBasemapChange("satellite")}
+              >
+                Satellite
+              </button>
+            </div>
+
+            <button type="button" id="reset-view" className="tool-btn" onClick={onResetView}>
+              Reset View
             </button>
           </div>
 
-          <div className="seg-group" role="group" aria-label="Basemap">
+          <div className="layer-toggle-bar" role="group" aria-label="Independent map layers">
+            <span className="bar-label">Layers:</span>
             <button
               type="button"
-              id="basemap-atlas"
-              className={`seg-btn ${basemap === "atlas" ? "active" : ""}`}
-              onClick={() => onBasemapChange("atlas")}
+              id="layer-plantations"
+              className={`layer-pill ${showPlantations ? "active plantation" : ""}`}
+              aria-pressed={showPlantations}
+              onClick={() => setShowPlantations((v) => !v)}
+              title="Toggle all Historical Plantations (points + hatched Layer C footprints)"
             >
-              Atlas
+              <span className="layer-dot plantation" aria-hidden="true" />
+              Plantations
             </button>
-            <button
-              type="button"
-              id="basemap-satellite"
-              className={`seg-btn ${basemap === "satellite" ? "active" : ""}`}
-              onClick={() => onBasemapChange("satellite")}
-            >
-              Satellite
-            </button>
+
+            {dataset === "guyana" && (
+              <>
+                <button
+                  type="button"
+                  id="layer-notable"
+                  className={`layer-pill ${showNotable ? "active notable" : ""}`}
+                  aria-pressed={showNotable}
+                  onClick={() => setShowNotable((v) => !v)}
+                  title="Toggle Notable Historic Plantations landmark pins"
+                >
+                  <span className="layer-dot notable" aria-hidden="true" />
+                  Notable ({notableGeoJson.features.length})
+                </button>
+                <button
+                  type="button"
+                  id="layer-regions"
+                  className={`layer-pill ${showRegions ? "active region" : ""}`}
+                  aria-pressed={showRegions}
+                  onClick={() => setShowRegions((v) => !v)}
+                  title="Toggle Guyana's 10 Administrative Regions"
+                >
+                  <span className="layer-dot region" aria-hidden="true" />
+                  Regions
+                </button>
+                <button
+                  type="button"
+                  id="layer-towns"
+                  className={`layer-pill ${showTowns ? "active town" : ""}`}
+                  aria-pressed={showTowns}
+                  onClick={() => setShowTowns((v) => !v)}
+                  title="Toggle Guyana's 10 Official Towns & Cities outer borders"
+                >
+                  <span className="layer-dot town" aria-hidden="true" />
+                  Towns
+                </button>
+                <button
+                  type="button"
+                  id="layer-wards"
+                  className={`layer-pill ${showWards ? "active ward" : ""}`}
+                  aria-pressed={showWards}
+                  onClick={() => setShowWards((v) => !v)}
+                  title="Toggle 147 Municipal Wards, Neighbourhoods & Constituencies (outline-only)"
+                >
+                  <span className="layer-dot ward" aria-hidden="true" />
+                  Wards
+                </button>
+              </>
+            )}
           </div>
 
-          {dataset === "guyana" && (
-            <button
-              type="button"
-              id="toggle-context"
-              className={`tool-btn ${showContext ? "active" : ""}`}
-              aria-pressed={showContext}
-              onClick={() => setShowContext((v) => !v)}
-              title="Toggle Guyana 10 Regions, 10 Municipalities & 147 Neighbourhoods/Wards"
-            >
-              Towns &amp; Wards
-            </button>
+          {showTownJumpStrip && (
+            <div className="town-jump-bar" role="region" aria-label="Jump to town or city">
+              <span className="bar-label">Jump to Town:</span>
+              {municipalities.map((m) => {
+                const cnt = wardCountsByTown.get(m.properties.id) ?? m.properties.subdivisions;
+                return (
+                  <button
+                    key={m.properties.id}
+                    type="button"
+                    id={`town-jump-${m.properties.id}`}
+                    className={`town-chip ${activeTownId === m.properties.id ? "active" : ""}`}
+                    onClick={() => jumpToTown(m)}
+                    title={`Zoom to ${m.properties.name} (${cnt} ${cnt === 1 ? "township boundary" : "wards / districts"})`}
+                  >
+                    {m.properties.name} ({cnt})
+                  </button>
+                );
+              })}
+            </div>
           )}
-
-          <button type="button" id="reset-view" className="tool-btn" onClick={onResetView}>
-            Reset View
-          </button>
         </div>
 
-        {showContext && dataset === "guyana" && municipalities.length > 0 && (
-          <div className="town-jump-bar" role="region" aria-label="Jump to town or city wards">
-            <span className="town-jump-label">Jump to Town:</span>
-            {municipalities.map((m) => {
-              const cnt = wardCountsByTown.get(m.properties.id) ?? m.properties.subdivisions;
-              return (
-                <button
-                  key={m.properties.id}
-                  type="button"
-                  id={`town-jump-${m.properties.id}`}
-                  className={`town-chip ${activeTownId === m.properties.id ? "active" : ""}`}
-                  onClick={() => jumpToTown(m)}
-                  title={`Zoom to ${m.properties.name} (${cnt} ${cnt === 1 ? "township boundary" : "wards / districts"})`}
-                >
-                  {m.properties.name} ({cnt})
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {selectedWard && showContext && dataset === "guyana" && (
+        {selectedWard && showWards && dataset === "guyana" && (
           <aside className="ward-inspector-card" aria-label="Selected ward details">
             <div className="ward-card-head">
               <div>
                 <p className="ward-kicker">
-                  {selectedWard.properties.municipality_name} · Region{" "}
+                  MODERN WARD · {selectedWard.properties.municipality_name} · Region{" "}
                   {selectedWard.properties.region_number}
                 </p>
                 <h3 className="ward-title">{selectedWard.properties.name}</h3>
@@ -1259,6 +1659,31 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
               </div>
             </dl>
 
+            {overlappingEstatesForWard.length > 0 && (
+              <div className="ward-overlap-block">
+                <span className="ward-overlap-label">
+                  Overlapping Historical Plantations ({overlappingEstatesForWard.length})
+                </span>
+                <div className="ward-overlap-list">
+                  {overlappingEstatesForWard.slice(0, 5).map((est) => (
+                    <button
+                      key={est.properties.estate_pcode}
+                      type="button"
+                      className="ward-overlap-chip"
+                      onClick={() => {
+                        setShowPlantations(true);
+                        onSelectEstateByPcode(est.properties.estate_pcode);
+                      }}
+                    >
+                      <span className="era-tag plantation">PLN</span>
+                      <span>{est.properties.name}</span>
+                      <span className="mono">{est.properties.estate_pcode}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <p className="ward-source-note">
               {selectedWard.properties.ward_id} · {selectedWard.properties.source}
             </p>
@@ -1275,9 +1700,11 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
 
         <div className="map-bottom-bar">
           <div className="map-legend" aria-label="Map legend">
-            {colorBy === "estate_type"
-              ? (["sugar", "coffee", "cotton", "provision", "mixed", "pen", "unknown"] as const).map(
-                  (k) => (
+            {showPlantations &&
+              (colorBy === "estate_type"
+                ? (
+                    ["sugar", "coffee", "cotton", "provision", "mixed", "pen", "unknown"] as const
+                  ).map((k) => (
                     <span key={k} className="legend-entry">
                       <span
                         className="dot-swatch"
@@ -1285,40 +1712,56 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
                       />
                       {ESTATE_TYPE_META[k].label}
                     </span>
-                  )
-                )
-              : (
-                  [
-                    "verified_survey",
-                    "historical_map_georef",
-                    "parish_centroid",
-                    "estimated_linear_order",
-                  ] as const
-                ).map((k) => (
-                  <span key={k} className="legend-entry">
-                    <span
-                      className="dot-swatch"
-                      style={{ backgroundColor: GEOCODE_CONFIDENCE_META[k].color }}
-                    />
-                    {GEOCODE_CONFIDENCE_META[k].shortLabel}
-                  </span>
-                ))}
-            {zoomLevel >= 9.2 && (
+                  ))
+                : (
+                    [
+                      "verified_survey",
+                      "historical_map_georef",
+                      "parish_centroid",
+                      "estimated_linear_order",
+                    ] as const
+                  ).map((k) => (
+                    <span key={k} className="legend-entry">
+                      <span
+                        className="dot-swatch"
+                        style={{ backgroundColor: GEOCODE_CONFIDENCE_META[k].color }}
+                      />
+                      {GEOCODE_CONFIDENCE_META[k].shortLabel}
+                    </span>
+                  )))}
+
+            {showPlantations && zoomLevel >= 9.2 && (
               <>
                 <span className="legend-entry">
-                  <span className="stroke-swatch" /> Surveyed / Georef
+                  <span className="hatch-swatch" /> Plantation Lot (Hatched)
                 </span>
                 <span className="legend-entry">
-                  <span className="stroke-swatch dashed" /> Inferred Strips
+                  <span className="stroke-swatch dashed" /> Inferred
                 </span>
                 <span className="legend-entry">
-                  <span className="stroke-swatch dotted" /> Approx. Buffer
+                  <span className="stroke-swatch dotted" /> Buffer
                 </span>
               </>
             )}
-            {showContext && dataset === "guyana" && zoomLevel >= 9.8 && (
+
+            {showNotable && dataset === "guyana" && (
               <span className="legend-entry">
-                <span className="stroke-swatch ward" /> Municipal Wards (147)
+                <span className="layer-dot notable" /> Notable Plantations
+              </span>
+            )}
+            {showRegions && dataset === "guyana" && (
+              <span className="legend-entry">
+                <span className="stroke-swatch region" /> Regions (10)
+              </span>
+            )}
+            {showTowns && dataset === "guyana" && (
+              <span className="legend-entry">
+                <span className="stroke-swatch town" /> Towns (10)
+              </span>
+            )}
+            {showWards && dataset === "guyana" && (
+              <span className="legend-entry">
+                <span className="stroke-swatch ward" /> Wards (Outline · ALL-CAPS)
               </span>
             )}
           </div>
