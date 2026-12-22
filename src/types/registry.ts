@@ -139,3 +139,45 @@ export interface FilterState {
   snapshotYear: number;
   search: string;
 }
+
+export interface PolygonGeometry {
+  type: "Polygon";
+  coordinates: number[][][];
+}
+
+export interface MunicipalityProperties {
+  id: string;
+  name: string;
+  type: string;
+  subdivisions: number;
+  centroidLat: number;
+  centroidLng: number;
+}
+
+export interface MunicipalityFeature {
+  type: "Feature";
+  geometry: PolygonGeometry | MultiPolygonGeometry;
+  properties: MunicipalityProperties;
+}
+
+export interface MunicipalWardProperties {
+  ward_id: string;
+  name: string;
+  municipality_id: string;
+  municipality_name: string;
+  region_number: number;
+  subdivision_type: string;
+  constituency: string | null;
+  population_2012: number | null;
+  area_hectares: number;
+  centroid_lon: number;
+  centroid_lat: number;
+  source: string;
+}
+
+export interface MunicipalWardFeature {
+  type: "Feature";
+  geometry: MultiPolygonGeometry;
+  properties: MunicipalWardProperties;
+}
+

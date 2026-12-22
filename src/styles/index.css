@@ -739,6 +739,158 @@ a:focus-visible {
   border-top-style: dotted;
 }
 
+.stroke-swatch.ward {
+  border-top-color: #1f5f7a;
+}
+
+/* Towns & Wards Quick-Jump Strip & Inspector */
+.town-jump-bar {
+  position: absolute;
+  top: 3.15rem;
+  right: 0.75rem;
+  z-index: 9;
+  max-width: min(560px, calc(100% - 4rem));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.34rem 0.45rem;
+  background: var(--overlay-bg);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(8px);
+}
+
+.town-jump-label {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin-right: 0.2rem;
+}
+
+.town-chip {
+  appearance: none;
+  border: 1px solid var(--rule);
+  background: var(--bg-elevated);
+  color: var(--ink-secondary);
+  border-radius: 2px;
+  padding: 0.16rem 0.42rem;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+}
+
+.town-chip:hover {
+  border-color: #1f5f7a;
+  color: var(--ink-primary);
+}
+
+.town-chip.active {
+  background: #1f5f7a;
+  border-color: #1f5f7a;
+  color: #f7f3eb;
+}
+
+.ward-inspector-card {
+  position: absolute;
+  top: 6.2rem;
+  left: 0.75rem;
+  z-index: 10;
+  width: min(290px, calc(100% - 1.5rem));
+  padding: 0.72rem 0.82rem;
+  background: var(--overlay-bg);
+  border: 1px solid var(--rule-strong);
+  border-left: 3px solid #1f5f7a;
+  border-radius: 3px;
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.ward-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.ward-kicker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.61rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #1f5f7a;
+}
+
+[data-theme="dark"] .ward-kicker {
+  color: #6cc1e3;
+}
+
+.ward-title {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--ink-primary);
+}
+
+.ward-close-btn {
+  appearance: none;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink-muted);
+  border-radius: 2px;
+  width: 22px;
+  height: 22px;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ward-close-btn:hover {
+  color: var(--ink-primary);
+  border-color: var(--rule-strong);
+}
+
+.ward-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem 0.6rem;
+  margin: 0.1rem 0 0;
+  padding-top: 0.38rem;
+  border-top: 1px solid var(--rule);
+}
+
+.ward-meta-grid dt {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.ward-meta-grid dd {
+  margin: 0.08rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+.ward-source-note {
+  margin: 0;
+  font-size: 0.69rem;
+  color: var(--ink-muted);
+}
+
 .status-strip {
   display: flex;
   gap: 0.45rem;

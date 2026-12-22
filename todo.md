@@ -1,8 +1,6 @@
 # Visual History — CARICOM Historical Atlas TODO
 
 ## Up Next
-- [ ] **Add neighbourhoods, wards, and districts within Guyana's 10 towns and cities**
-  - Convert and integrate inner municipal subdivisions as a zoom-responsive / toggleable detail layer (Georgetown 63 districts, Linden 31 districts, New Amsterdam 12 districts, plus constituencies for Anna Regina, Bartica, Rose Hall, Corriverton, Mabaruma, Lethem, and Mahdia).
 - [ ] **Georeference remaining `unlocated` Guyana estates** — Match the 606 unlocated early-gazette & Berbice/Demerara/Essequibo estates against 1798/1834/1860 colonial charts to expand Layer C footprint coverage beyond 36.9%.
 
 ## Backlog — Volume I: Guyana
@@ -19,3 +17,4 @@
 - [x] Add exact WGS84 GeoJSON borders for Guyana's 10 Administrative Regions, 3 Historic Counties (`Essequibo`, `Demerara`, `Berbice`), and 10 Official Municipalities.
 - [x] **Refactor to Historical Plantation Spatial Registry & Web Map spec** — Decoupled Layers A–D (`schema/models.py` + JSON Schemas), reproducible Python pipeline (`pipeline/ingest.py`, `validate.py`, `export.py`), 2-territory / 10-estate synthetic seed (`data/sample/`), React + TypeScript + MapLibre GL JS progressive-zoom frontend, and 1,382 verified Guyana estates (776 located, 510 `MultiPolygon` footprints).
 - [x] **Shareable Deep Links (URL State)** — Persist active dataset and selected `estate_pcode` in URL hash (`#guyana/GY-DEM-E0...`).
+- [x] **Add neighbourhoods, wards, and districts within Guyana's 10 towns and cities** — Built reproducible [pipeline/build_municipal_wards.py](pipeline/build_municipal_wards.py) exporting 147 exact `EPSG:4326` MultiPolygon subdivisions across Georgetown (61), Linden (31), New Amsterdam (12), Anna Regina (8), Bartica (8), Corriverton (7), Rose Hall (7), Mabaruma (6), Lethem (6), and Mahdia (1), integrated as a zoom-responsive `Towns & Wards` layer with a 10-town quick-jump strip and interactive Ward Inspector Card.
