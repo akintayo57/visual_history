@@ -32,6 +32,15 @@ from pipeline.common import (  # noqa: E402
     normalize_name,
     to_multipolygon,
 )
+from pipeline.wave2_refine import (  # noqa: E402
+    district_aware_match_pool,
+    dutch_fold,
+    extract_explicit_lot_nums,
+    filter_and_deduplicate_raw_items,
+    infer_subcoast_from_point,
+    interpolate_linear_order_sequences,
+    split_name_candidates,
+)
 
 # External pilot raw sources in this workspace (when building the full Guyana volume)
 GUYANA_REGISTRY_JSON = Path("/home/antigravity/guyana-plantation-registry/data/processed/guyana_plantations.json")
@@ -315,7 +324,7 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
                 return tpcode
         return "GY-BG"
 
-    # Load Tier 1 Coastal Village polygons (1949 Colonial Survey)
+    # Load Tier 1 Coastal Village polygons (1949 Colonial Survey) with compound splitting & lot numbers
     t1_by_terr: dict[str, list[dict[str, Any]]] = defaultdict(list)
     cv_shapes_by_idx: dict[int, Any] = {}
     cv_shp = (
@@ -351,21 +360,88 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
                 continue
             c = geom.centroid
             tp = infer_tpcode_from_point(c.x, c.y)
+            subcoast = infer_subcoast_from_point(c.x, c.y, tp)
+            seen_fks: set[str] = set()
+            all_lots: set[int] = set()
             for nm in dict.fromkeys(names):
-                nk = normalize_name(nm)
-                if len(nk) >= 2:
-                    t1_by_terr[tp].append(
+                all_lots.update(extract_explicit_lot_nums(nm))
+                for part in split_name_candidates(nm):
+                    nk = normalize_name(part)
+                    fk = dutch_fold(part)
+                    if len(fk) >= 2 and fk not in seen_fks:
+                        seen_fks.add(fk)
+                        t1_by_terr[tp].append(
+                            {
+                                "ref_name": nm,
+                                "norm_key": nk,
+                                "fold_key": fk,
+                                "lot_nums": tuple(sorted(extract_explicit_lot_nums(nm))),
+                                "subcoast": subcoast,
+                                "lon": round(c.x, 5),
+                                "lat": round(c.y, 5),
+                                "territory_pcode": tp,
+                                "geom": geom,
+                                "poly_conf": "georeferenced_map",
+                                "poly_source_map": "Directorate of Colonial Surveys, 1949 Coastal Villages (digitized via GuyNode)",
+                                "poly_valid_year": 1949,
+                            }
+                        )
+            # Also register pure lot-only rows ("No. 10", "No. 41") so lot-number lookup sees them
+            if all_lots and not seen_fks:
+                t1_by_terr[tp].append(
+                    {
+                        "ref_name": names[0],
+                        "norm_key": normalize_name(names[0]),
+                        "fold_key": f"__lot_{min(all_lots)}",
+                        "lot_nums": tuple(sorted(all_lots)),
+                        "subcoast": subcoast,
+                        "lon": round(c.x, 5),
+                        "lat": round(c.y, 5),
+                        "territory_pcode": tp,
+                        "geom": geom,
+                        "poly_conf": "georeferenced_map",
+                        "poly_source_map": "Directorate of Colonial Surveys, 1949 Coastal Villages (digitized via GuyNode)",
+                        "poly_valid_year": 1949,
+                    }
+                )
+
+    # Supplement Tier 1 with municipal wards for historic urban plantations (Georgetown, New Amsterdam, Corriverton, Anna Regina)
+    wards_path = REPO_ROOT / "public" / "data" / "context" / "guyana-municipal-wards.geojson"
+    ward_feats: list[dict[str, Any]] = []
+    if wards_path.exists():
+        ward_feats = json.loads(wards_path.read_text(encoding="utf-8")).get("features", [])
+        for wf in ward_feats:
+            wp = wf.get("properties", {})
+            if wp.get("municipality_id") not in {"georgetown", "new-amsterdam", "corriverton", "anna-regina"}:
+                continue
+            wn = (wp.get("name") or "").strip()
+            if not wn:
+                continue
+            wgeom = make_valid(shape(wf["geometry"]))
+            wc = wgeom.centroid
+            wtp = infer_tpcode_from_point(wc.x, wc.y)
+            wsub = infer_subcoast_from_point(wc.x, wc.y, wtp)
+            for part in split_name_candidates(wn):
+                fk = dutch_fold(part)
+                if len(fk) >= 3:
+                    t1_by_terr[wtp].append(
                         {
-                            "ref_name": nm,
-                            "norm_key": nk,
-                            "lon": round(c.x, 5),
-                            "lat": round(c.y, 5),
-                            "territory_pcode": tp,
-                            "geom": geom,
+                            "ref_name": wn,
+                            "norm_key": normalize_name(part),
+                            "fold_key": fk,
+                            "lot_nums": (),
+                            "subcoast": wsub,
+                            "lon": round(wc.x, 5),
+                            "lat": round(wc.y, 5),
+                            "territory_pcode": wtp,
+                            "geom": wgeom,
+                            "poly_conf": "inferred_adjacent_strips",
+                            "poly_source_map": f"Guyana Municipal Wards ({wp.get('municipality_name', 'Urban')} census/constituency parcel)",
+                            "poly_valid_year": 2012,
                         }
                     )
 
-    # Load Tier 2 GeoNames (EST/ESTSG/PPL) + GuyNode Gazetteer
+    # Load Tier 2 GeoNames (EST/ESTSG/PPL/LCTY/FRM/LDNG/ISL + creek-only STM) + GuyNode Gazetteer
     t2_by_terr: dict[str, list[dict[str, Any]]] = defaultdict(list)
     gn_path = GUYANA_RAW_DIR / "GeoName_Places.csv"
     if gn_path.exists():
@@ -375,7 +451,10 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
             "pop", "elev", "dem", "tz", "moddate",
         ]
         df = pd.read_csv(gn_path, header=None, names=cols, encoding_errors="ignore")
-        allowed = {"EST", "ESTSG", "PPL", "PPLL", "PPLX", "PPLQ", "PPLA", "PPLC", "LCTY", "FRM"}
+        allowed = {
+            "EST", "ESTSG", "PPL", "PPLL", "PPLX", "PPLQ", "PPLA", "PPLC",
+            "PPLH", "LCTY", "FRM", "LDNG", "ISL", "RUIN", "STM", "STMI",
+        }
         for _, row in df.iterrows():
             fcode = str(row.get("fcode", "")).strip()
             if fcode not in allowed:
@@ -388,22 +467,26 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
                 continue
             tp = infer_tpcode_from_point(lon, lat)
             is_est = fcode.startswith("EST")
+            is_stream = fcode in {"STM", "STMI"}
             names = [str(row.get("name", "")).strip()]
             alts = str(row.get("alternatenames", "") or "")
             if alts and alts != "nan":
-                names.extend([a.strip() for a in alts.split(",")[:6] if a.strip()])
+                names.extend([a.strip() for a in alts.split(",")[:8] if a.strip()])
             for nm in dict.fromkeys(names):
                 nk = normalize_name(nm)
-                if len(nk) >= 2:
+                fk = dutch_fold(nm)
+                if len(fk) >= 2:
                     t2_by_terr[tp].append(
                         {
                             "ref_name": nm,
                             "norm_key": nk,
+                            "fold_key": fk,
                             "lon": round(lon, 5),
                             "lat": round(lat, 5),
                             "territory_pcode": tp,
                             "is_estate_code": is_est,
-                            "priority": 0 if is_est else 2,
+                            "is_stream": is_stream,
+                            "priority": 0 if is_est else (3 if is_stream else 1),
                         }
                     )
 
@@ -419,16 +502,19 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
             if not nm or nm == "nan" or not (1.0 <= lat <= 8.7 and -61.5 <= lon <= -56.3):
                 continue
             nk = normalize_name(nm)
-            if len(nk) >= 2:
+            fk = dutch_fold(nm)
+            if len(fk) >= 2:
                 tp = infer_tpcode_from_point(lon, lat)
                 t2_by_terr[tp].append(
                     {
                         "ref_name": nm,
                         "norm_key": nk,
+                        "fold_key": fk,
                         "lon": round(lon, 5),
                         "lat": round(lat, 5),
                         "territory_pcode": tp,
                         "is_estate_code": False,
+                        "is_stream": False,
                         "priority": 2,
                     }
                 )
@@ -436,47 +522,21 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
     for tp in t2_by_terr:
         t2_by_terr[tp].sort(key=lambda x: x["priority"])
 
-    def match_pool(qkey: str, tp: str, pool_map: dict[str, list[dict[str, Any]]], min_score: int):
-        if tp in ("GY-DEM", "GY-ESS", "GY-BER"):
-            pool = pool_map.get(tp, [])
-        else:
-            # For GY-BG unknown county, only accept an unambiguous exact match in a single county
-            exact_hits = [
-                item
-                for sub_tp, sub in pool_map.items()
-                if sub_tp != "GY-BG"
-                for item in sub
-                if item["norm_key"] == qkey
-            ]
-            hit_counties = {h["territory_pcode"] for h in exact_hits}
-            if len(hit_counties) == 1:
-                return exact_hits[0], 100
-            return None, 0
-
-        if not pool:
-            return None, 0
-        for item in pool:
-            if item["norm_key"] == qkey:
-                return item, 100
-        choices = [item["norm_key"] for item in pool]
-        res = process.extractOne(qkey, choices, scorer=fuzz.token_set_ratio)
-        if not res:
-            return None, 0
-        matched_key, score, idx = res
-        strict = fuzz.ratio(qkey, matched_key)
-        blended = int(round(0.65 * score + 0.35 * strict))
-        if score >= min_score and blended >= min_score and abs(len(qkey) - len(matched_key)) <= max(5, int(len(qkey) * 0.45)):
-            return pool[idx], int(round(score))
-        return None, 0
-
-    # Load verified 1,382-estate registry
-    raw_items = json.loads(GUYANA_REGISTRY_JSON.read_text(encoding="utf-8"))
+    # Load verified multi-source registry & apply Wave 2 scope enforcement + deduplication
+    raw_items_all = json.loads(GUYANA_REGISTRY_JSON.read_text(encoding="utf-8"))
+    raw_items, wave2_dedup_stats = filter_and_deduplicate_raw_items(raw_items_all, county_to_pcode)
     sources_map: dict[str, dict[str, Any]] = {}
     estates_points: list[dict[str, Any]] = []
     estates_polygons: list[dict[str, Any]] = []
 
-    # Sort deterministically for stable PCode allocation
-    raw_items.sort(key=lambda x: (x.get("county", "Unknown"), normalize_name(x.get("name", ""))))
+    # Sort deterministically (with district tie-breaker) for stable PCode allocation
+    raw_items.sort(
+        key=lambda x: (
+            x.get("county", "Unknown"),
+            normalize_name(x.get("name", "")),
+            (x.get("district") or "").strip(),
+        )
+    )
     seen_pcode_in_run: set[str] = set()
 
     # Verified historical estate -> modern village / GeoNames lookup aliases (no fabricated coordinates)
@@ -488,6 +548,12 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
         ("GY-DEM", "nonpareil"): "non pariel",
         ("GY-BER", "hollandia en zeelandia"): "hollandia",
         ("GY-BER", "de dageraad"): "old dageraad",
+        ("GY-BER", "anverwagt no 17"): "onverwagt",
+        ("GY-BER", "braham or no 35"): "brahan",
+        ("GY-BER", "el dorado"): "eldorado",
+        ("GY-BER", "zuidwych"): "zuidwyk",
+        ("GY-DEM", "pouderoyen half"): "klien pouderoyen",
+        ("GY-DEM", "pouderoyen"): "klien pouderoyen",
     }
 
     # Build authoritative footprint supplements for urban/adjacent notable estates from official GIS layers
@@ -579,19 +645,24 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
         if not nkey:
             continue
 
-        # Attempt spatial geocoding (Tier 1 polygons -> Tier 2 GeoNames/Gazetteer)
-        geo_key = historical_geo_aliases.get((tpcode, nkey), nkey)
+        # Attempt spatial geocoding (Tier 1 polygons/wards -> Tier 2 GeoNames/Gazetteer, district-aware)
+        item_district = (item.get("district") or "").strip() or None
+        item_alts = list(item.get("alternate_names") or [])
+        geo_alias = historical_geo_aliases.get((tpcode, nkey))
         # Disambiguate East Bank Demerara Diamond from Mahaica Creek Diamond
-        if (tpcode, nkey) == ("GY-DEM", "diamond") and "east bank" in (item.get("district") or "").lower():
-            geo_key = "great diamond"
-        m1, s1 = match_pool(geo_key, tpcode, t1_by_terr, 80)
-        if not m1 and geo_key != nkey:
-            m1, s1 = match_pool(nkey, tpcode, t1_by_terr, 80)
+        if (tpcode, nkey) == ("GY-DEM", "diamond") and item_district and "east bank" in item_district.lower():
+            geo_alias = "great diamond"
+        query_name = geo_alias if geo_alias else name
+        query_alts = ([name] + item_alts) if geo_alias else item_alts
+
+        m1, s1 = district_aware_match_pool(
+            query_name, query_alts, tpcode, item_district, t1_by_terr, min_score=84, allow_lot_numbers=True
+        )
         m2, s2 = (None, 0)
         if not m1 or s1 < 92:
-            m2, s2 = match_pool(geo_key, tpcode, t2_by_terr, 80)
-            if not m2 and geo_key != nkey:
-                m2, s2 = match_pool(nkey, tpcode, t2_by_terr, 80)
+            m2, s2 = district_aware_match_pool(
+                query_name, query_alts, tpcode, item_district, t2_by_terr, min_score=84, allow_lot_numbers=False
+            )
 
         chosen = None
         geo_conf = "unlocated"
@@ -601,22 +672,40 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
         poly_source_map = "Directorate of Colonial Surveys, 1949 Coastal Villages (digitized via GuyNode)"
         poly_valid_year = 1949
 
-        if m1 and (s1 >= 85 or (not m2 or s1 >= s2)):
+        if m1 and (s1 >= 86 or (not m2 or s1 >= s2)):
             chosen = m1
             geo_conf = "historical_map_georef"
             has_poly = True
             chosen_geom = m1["geom"]
-            if tpcode == "GY-BG" and m1["territory_pcode"] != "GY-BG":
-                tpcode = m1["territory_pcode"]
+            poly_conf = m1.get("poly_conf", "georeferenced_map")
+            poly_source_map = m1.get(
+                "poly_source_map",
+                "Directorate of Colonial Surveys, 1949 Coastal Villages (digitized via GuyNode)",
+            )
+            poly_valid_year = m1.get("poly_valid_year", 1949)
+            if chosen["territory_pcode"] != tpcode and (
+                tpcode == "GY-BG"
+                or (
+                    tpcode in county_buffers
+                    and not county_buffers[tpcode].contains(Point(chosen["lon"], chosen["lat"]))
+                )
+            ):
+                tpcode = chosen["territory_pcode"]
         elif m2:
             chosen = m2
             geo_conf = (
                 "historical_map_georef"
-                if (m2.get("is_estate_code") and s2 >= 95)
+                if (m2.get("is_estate_code") and s2 >= 94)
                 else "estimated_linear_order"
             )
-            if tpcode == "GY-BG" and m2["territory_pcode"] != "GY-BG":
-                tpcode = m2["territory_pcode"]
+            if chosen["territory_pcode"] != tpcode and (
+                tpcode == "GY-BG"
+                or (
+                    tpcode in county_buffers
+                    and not county_buffers[tpcode].contains(Point(chosen["lon"], chosen["lat"]))
+                )
+            ):
+                tpcode = chosen["territory_pcode"]
 
         # Allocate unique deterministic estate_pcode (handle rare district homonyms cleanly)
         alloc_key = nkey
@@ -942,10 +1031,13 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
                     # Try to attach a 1949 polygon if this village's estate didn't have one yet
                     epcode = ep["estate_pcode"]
                     if epcode not in poly_pcodes:
-                        m1, s1 = match_pool(vnk, tp, t1_by_terr, 84)
-                        if not m1 and fnk and fnk != vnk:
-                            m1, s1 = match_pool(fnk, tp, t1_by_terr, 84)
-                        if m1 and s1 >= 85:
+                        v_alias = historical_geo_aliases.get((tp, vnk))
+                        v_qname = v_alias or vname
+                        v_alts = [x for x in [vname, former, ep["name"]] if x and x != v_qname]
+                        m1, s1 = district_aware_match_pool(
+                            v_qname, v_alts, tp, dist or ep.get("district"), t1_by_terr, min_score=84, allow_lot_numbers=True
+                        )
+                        if m1 and s1 >= 86:
                             if target_ef["geometry"] is None:
                                 target_ef["geometry"] = {"type": "Point", "coordinates": [m1["lon"], m1["lat"]]}
                                 ep["geocode_confidence"] = "historical_map_georef"
@@ -955,27 +1047,52 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
                                     "type": "Feature",
                                     "geometry": mpoly,
                                     "properties": {
-                                        "footprint_id": f"POLY-{epcode}-1949",
+                                        "footprint_id": f"POLY-{epcode}-{m1.get('poly_valid_year', 1949)}",
                                         "estate_pcode": epcode,
                                         "area_hectares": compute_area_hectares(mpoly),
-                                        "boundary_confidence": "georeferenced_map",
-                                        "source_map": "Directorate of Colonial Surveys, 1949 Coastal Villages (digitized via GuyNode)",
-                                        "valid_year": 1949,
+                                        "boundary_confidence": m1.get("poly_conf", "georeferenced_map"),
+                                        "source_map": m1.get(
+                                            "poly_source_map",
+                                            "Directorate of Colonial Surveys, 1949 Coastal Villages (digitized via GuyNode)",
+                                        ),
+                                        "valid_year": m1.get("poly_valid_year", 1949),
                                     },
                                 }
                             )
                             poly_pcodes.add(epcode)
                             ep["has_polygon"] = True
+                        elif target_ef["geometry"] is None:
+                            m2, s2 = district_aware_match_pool(
+                                v_qname, v_alts, tp, dist or ep.get("district"), t2_by_terr, min_score=84, allow_lot_numbers=False
+                            )
+                            if m2:
+                                target_ef["geometry"] = {"type": "Point", "coordinates": [m2["lon"], m2["lat"]]}
+                                ep["geocode_confidence"] = (
+                                    "historical_map_georef"
+                                    if (m2.get("is_estate_code") and s2 >= 94)
+                                    else "estimated_linear_order"
+                                )
                     village_linked_count += 1
                 else:
                     # Create a clean village-estate record for 1860 Free Villages without a prior plantation entry
                     epcode = allocator.allocate(tp, f"village__{vnk}")
-                    m1, s1 = match_pool(vnk, tp, t1_by_terr, 82)
-                    m2, s2 = (None, 0) if (m1 and s1 >= 90) else match_pool(vnk, tp, t2_by_terr, 82)
+                    v_alias = historical_geo_aliases.get((tp, vnk))
+                    v_qname = v_alias or vname
+                    v_alts = [x for x in [vname, former] if x and x != v_qname]
+                    m1, s1 = district_aware_match_pool(
+                        v_qname, v_alts, tp, dist, t1_by_terr, min_score=84, allow_lot_numbers=True
+                    )
+                    m2, s2 = (
+                        (None, 0)
+                        if (m1 and s1 >= 90)
+                        else district_aware_match_pool(
+                            v_qname, v_alts, tp, dist, t2_by_terr, min_score=84, allow_lot_numbers=False
+                        )
+                    )
                     pt_geom = None
                     geo_conf_v = "unlocated"
                     has_poly_v = False
-                    if m1 and s1 >= 84:
+                    if m1 and s1 >= 86:
                         pt_geom = {"type": "Point", "coordinates": [m1["lon"], m1["lat"]]}
                         geo_conf_v = "historical_map_georef"
                         mpoly = to_multipolygon(m1["geom"], simplify_tol=0.00018, ndigits=5)
@@ -984,12 +1101,15 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
                                 "type": "Feature",
                                 "geometry": mpoly,
                                 "properties": {
-                                    "footprint_id": f"POLY-{epcode}-1949",
+                                    "footprint_id": f"POLY-{epcode}-{m1.get('poly_valid_year', 1949)}",
                                     "estate_pcode": epcode,
                                     "area_hectares": compute_area_hectares(mpoly),
-                                    "boundary_confidence": "georeferenced_map",
-                                    "source_map": "Directorate of Colonial Surveys, 1949 Coastal Villages (digitized via GuyNode)",
-                                    "valid_year": 1949,
+                                    "boundary_confidence": m1.get("poly_conf", "georeferenced_map"),
+                                    "source_map": m1.get(
+                                        "poly_source_map",
+                                        "Directorate of Colonial Surveys, 1949 Coastal Villages (digitized via GuyNode)",
+                                    ),
+                                    "valid_year": m1.get("poly_valid_year", 1949),
                                 },
                             }
                         )
@@ -997,7 +1117,11 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
                         has_poly_v = True
                     elif m2:
                         pt_geom = {"type": "Point", "coordinates": [m2["lon"], m2["lat"]]}
-                        geo_conf_v = "historical_map_georef" if (m2.get("is_estate_code") and s2 >= 95) else "estimated_linear_order"
+                        geo_conf_v = (
+                            "historical_map_georef"
+                            if (m2.get("is_estate_code") and s2 >= 94)
+                            else "estimated_linear_order"
+                        )
 
                     new_v_feat = {
                         "type": "Feature",
@@ -1032,16 +1156,21 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
                     by_pcode_map[epcode] = new_v_feat
                     village_created_count += 1
 
+    # Wave 2 Part D: Primary-source linear coastal/river sequence interpolation (1794 Berbice & 1815 DERG)
+    linear_interpolated = interpolate_linear_order_sequences(estates_points, county_buffers)
+
     sources_list = sorted(sources_map.values(), key=lambda x: x["source_id"])
     allocator.save()
     write_staging(staging_dir, territories, estates_points, estates_polygons, sources_list)
     vm_total = sum(1 for e in estates_points if e["properties"].get("is_village_movement"))
+    vm_loc = sum(1 for e in estates_points if e["properties"].get("is_village_movement") and e["geometry"] is not None)
     vm_polys = sum(1 for e in estates_points if e["properties"].get("is_village_movement") and e["properties"].get("has_polygon"))
     print(
         f"[ingest] guyana: {len(territories)} territories, {len(estates_points)} estates "
-        f"({sum(1 for e in estates_points if e['geometry'])} located), "
+        f"({sum(1 for e in estates_points if e['geometry'])} located, +{linear_interpolated} linear-order), "
         f"{len(estates_polygons)} footprints, {len(sources_list)} sources | "
-        f"Village Movement: {vm_total} ({village_linked_count} linked + {village_created_count} new, {vm_polys} with polygons)"
+        f"Wave2 cleanup: {wave2_dedup_stats} | "
+        f"Village Movement: {vm_total} ({vm_loc} located, {vm_polys} polygons)"
     )
 
 

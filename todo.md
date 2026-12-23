@@ -2,11 +2,9 @@
 
 Focused strictly on **slave plantations (earliest Dutch grants ~1627 through Emancipation)** and the **Village Movement (1839–1856 / 1860 closing snapshot)**.
 
-## In Progress — Remaining Guyana Refinement
-- [ ] **Wave 2: Tighten `1794–1838` Plantation Core** — Expand georeferencing for remaining unlocated slavery-era estates, disambiguate same-territory homonyms, and cleanly separate post-1860-only entries from the slavery/village-movement core.
-
 ## Backlog — CARICOM Expansion (~20 Territories)
 - [ ] **Volume II+ CARICOM Territories** — Ingest and validate Barbados (`BB-*`), Jamaica (`JM-*`), Trinidad & Tobago (`TT-*`), Suriname (`SR-*`), Saint Lucia (`LC-*`), Grenada, St. Vincent, Dominica, Antigua, and St. Kitts & Nevis using `pipeline/run_pipeline.py --input-dir`.
+- [ ] **Historical Map Georeferencing (Archival Overlay)** — Georeference 1798 Bouchenroeder / 1860 British Guiana coastal maps to locate remaining abandoned/upriver estates (`478` unlocated).
 - [ ] **PMTiles vector tile build (Tippecanoe)** — Add PMTiles export step when scaling past 5,000+ estates across all ~20 territories.
 
 ## Completed
@@ -17,5 +15,6 @@ Focused strictly on **slave plantations (earliest Dutch grants ~1627 through Ema
 - [x] **Add neighbourhoods, wards, and districts within Guyana's 10 towns and cities** — Built reproducible [pipeline/build_municipal_wards.py](pipeline/build_municipal_wards.py) exporting 147 exact `EPSG:4326` MultiPolygon subdivisions across all 10 towns and cities.
 - [x] **Disambiguate plantations vs. civic layers & complete Notable Plantation polygons** — Split controls into independent `Plantations`, `Notable (49)` (default), `Villages`, `Regions`, `Towns`, and `Wards` layers with hatched footprints vs. outline-only ALL-CAPS wards, era-tagged tooltips, two-way Plantation ↔ Ward links, and validated polygons for all 49 notable Guyana plantations.
 - [x] **Wave 1: Earliest Dutch Riverine Plantations (`1627–1769`)** — Built [pipeline/build_early_plantations.py](pipeline/build_early_plantations.py) → `data/guyana/early_plantations_pre1794.csv` (46 verified pre-1794 estates from 1627 Fort Nassau / Van Pere, 1658 Pomeroon / Nova Zeelandia, 1669 Kyk-Over-Al, 1736–1769 Essequibo grants, and 1763 Berbice Uprising estates including *Peereboom* and *Lilienburg*).
-- [x] **Wave 3: Complete Village Movement Registry (`1839–1860`)** — Built [pipeline/build_village_movement.py](pipeline/build_village_movement.py) → `data/guyana/village_purchases.csv` (150 verified Village Movement records: 17 communal estates, 4 proprietary frontland subdivisions, and 129 1860 Free Village census entries; 128 located, 91 with Layer C footprints, linked via `estate_pcode` with purchase year, price, purchaser count, and acreage).
+- [x] **Wave 2: Tighten `1794–1838` Plantation Core & District-Aware Geocoding** — Built [pipeline/wave2_refine.py](pipeline/wave2_refine.py): purged 32 post-1860 OCR artifacts, merged 23 umbrella-district duplicates and 50 phantom `GY-BG` phonetic spelling variants, added 18-district spatial disambiguation + compound/lot-number/municipal-ward Tier 1 matching + primary-source linear-order sequence interpolation from 1794 Berbice & 1815 DERG charts (`1,394` clean estates, `916` located = `65.7%`, `595` footprints = `42.7%`, `140/150` Village Movement located, `0` errors / `0` out-of-bounds).
+- [x] **Wave 3: Complete Village Movement Registry (`1839–1860`)** — Built [pipeline/build_village_movement.py](pipeline/build_village_movement.py) → `data/guyana/village_purchases.csv` (150 verified Village Movement records: 17 communal estates, 4 proprietary frontland subdivisions, and 129 1860 Free Village census entries; 140 located, 104 with Layer C footprints, linked via `estate_pcode` with purchase year, price, purchaser count, and acreage).
 - [x] **Wave 4: `Villages` Map Layer & `1627–1860` Timeline UI** — Added independent emerald `Villages` layer (`#layer-villages`) with hatched footprints and chronological emergence, structured Village Movement card in the Estate Detail Drawer, and `1627–1860` Year slider with quick-jump buttons (`1627`, `1763`, `1823`, `1834`, `1839`, `1848`, `1860`, `All`).

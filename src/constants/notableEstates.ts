@@ -46,7 +46,7 @@ export const NOTABLE_GUYANA_ESTATES: NotableEstateEntry[] = [
   { estate_pcode: "GY-DEM-E0256", label: "La Penitence" },
   { estate_pcode: "GY-DEM-E0218", label: "Houston" },
   { estate_pcode: "GY-DEM-E0449", label: "Thomas" },
-  { estate_pcode: "GY-DEM-E0486", label: "Vreed-en-Hoop" },
+  { estate_pcode: "GY-DEM-E0485", label: "Vreed-en-Hoop" },
   { estate_pcode: "GY-DEM-E0476", label: "Versailles" },
   { estate_pcode: "GY-DEM-E0415", label: "Schoon Ord" },
   { estate_pcode: "GY-DEM-E0278", label: "Leonora" },
