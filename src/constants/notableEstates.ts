@@ -8,8 +8,15 @@ export interface NotableEstateEntry {
 }
 
 export const NOTABLE_GUYANA_ESTATES: NotableEstateEntry[] = [
+  // Earliest 17th-century Dutch plantations (1627-1669)
+  { estate_pcode: "GY-BER-E0433", label: "Fort Nassau (1627)" },
+  { estate_pcode: "GY-ESS-E0280", label: "Pomeroon / Nova Zeelandia (1658)" },
+  { estate_pcode: "GY-ESS-E0281", label: "Kyk-Over-Al (1669)" },
+
   // 1763 Berbice Uprising corridor
   { estate_pcode: "GY-BER-E0259", label: "Magdalenenburg" },
+  { estate_pcode: "GY-BER-E0455", label: "Lilienburg" },
+  { estate_pcode: "GY-BER-E0444", label: "Peereboom" },
   { estate_pcode: "GY-BER-E0097", label: "De Dageraad" },
   { estate_pcode: "GY-BER-E0192", label: "Hollandia en Zeelandia" },
 

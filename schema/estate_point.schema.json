@@ -113,6 +113,99 @@
           "default": false,
           "title": "Has Polygon",
           "type": "boolean"
+        },
+        "is_village_movement": {
+          "default": false,
+          "title": "Is Village Movement",
+          "type": "boolean"
+        },
+        "village_pcode": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Village Pcode"
+        },
+        "village_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Village Name"
+        },
+        "village_purchase_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Village Purchase Type"
+        },
+        "village_purchase_year": {
+          "anyOf": [
+            {
+              "maximum": 1865,
+              "minimum": 1834,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Village Purchase Year"
+        },
+        "village_purchase_price": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Village Purchase Price"
+        },
+        "village_purchaser_count": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Village Purchaser Count"
+        },
+        "village_acreage": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Village Acreage"
         }
       },
       "required": [

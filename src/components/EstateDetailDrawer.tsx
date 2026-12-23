@@ -113,6 +113,46 @@ export const EstateDetailDrawer: React.FC<EstateDetailDrawerProps> = ({
           </div>
         </dl>
 
+        {p.is_village_movement && (
+          <div className="village-movement-card" id="drawer-village-card">
+            <div className="village-card-header">
+              <span className="era-tag village">VILLAGE MOVEMENT</span>
+              {p.village_pcode && <span className="pcode-tag">{p.village_pcode}</span>}
+            </div>
+            <div>
+              <strong>Free Village:</strong> {p.village_name ?? p.name}
+            </div>
+            <div>
+              <strong>Purchase Type:</strong>{" "}
+              {p.village_purchase_type === "communal_estate"
+                ? "Communal Estate Purchase"
+                : p.village_purchase_type === "proprietary_frontland"
+                  ? "Proprietary Frontland Subdivision"
+                  : "1860 Free Village Census"}
+            </div>
+            {p.village_purchase_year && (
+              <div>
+                <strong>Purchase Year:</strong> {p.village_purchase_year}
+              </div>
+            )}
+            {p.village_purchase_price && (
+              <div>
+                <strong>Recorded Price:</strong> {p.village_purchase_price}
+              </div>
+            )}
+            {p.village_purchaser_count != null && (
+              <div>
+                <strong>Purchasers:</strong> {p.village_purchaser_count.toLocaleString()} freedpeople
+              </div>
+            )}
+            {p.village_acreage != null && (
+              <div>
+                <strong>Recorded Area:</strong> {p.village_acreage.toLocaleString()} acres
+              </div>
+            )}
+          </div>
+        )}
+
         {containingWard && (
           <div className="cross-era-box">
             <h3 className="section-label">Modern Civic Location</h3>

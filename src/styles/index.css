@@ -314,6 +314,22 @@ a:focus-visible {
   cursor: pointer;
 }
 
+.year-quick-btn:hover {
+  border-color: var(--accent);
+}
+
+.year-quick-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: hsl(40 40% 97%);
+}
+
+.era-jump-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.24rem;
+}
+
 .list-meta {
   display: flex;
   justify-content: space-between;
@@ -414,6 +430,19 @@ a:focus-visible {
 .mini-pill.has-poly {
   border-color: hsla(15, 58%, 39%, 0.45);
   color: var(--accent);
+}
+
+.mini-pill.village-pill {
+  border-color: hsla(152, 62%, 31%, 0.5);
+  background: hsla(152, 62%, 31%, 0.12);
+  color: #155c3c;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .mini-pill.village-pill {
+  border-color: hsla(152, 62%, 58%, 0.55);
+  background: hsla(152, 62%, 58%, 0.16);
+  color: #6fe3a8;
 }
 
 /* Detail Drawer */
@@ -546,6 +575,32 @@ a:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+}
+
+.village-movement-card {
+  padding: 0.72rem 0.82rem;
+  background: hsla(152, 56%, 32%, 0.08);
+  border: 1px solid hsla(152, 56%, 32%, 0.38);
+  border-left: 3px solid #1b7a52;
+  border-radius: 3px;
+  font-size: 0.82rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+[data-theme="dark"] .village-movement-card {
+  background: hsla(152, 62%, 52%, 0.1);
+  border-color: hsla(152, 62%, 52%, 0.38);
+  border-left-color: #58d698;
+}
+
+.village-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.1rem;
 }
 
 .action-row {
@@ -723,6 +778,11 @@ a:focus-visible {
   background: hsla(34, 88%, 38%, 0.14);
 }
 
+.layer-pill.active.village {
+  border-color: #1b7a52;
+  background: hsla(152, 64%, 29%, 0.14);
+}
+
 .layer-pill.active.region {
   border-color: #5c5349;
   background: hsla(32, 11%, 32%, 0.12);
@@ -753,6 +813,11 @@ a:focus-visible {
 .layer-dot.notable {
   background: #c78316;
   box-shadow: 0 0 0 2px hsla(36, 80%, 44%, 0.28);
+}
+
+.layer-dot.village {
+  background: #1b7a52;
+  box-shadow: 0 0 0 2px hsla(152, 64%, 32%, 0.28);
 }
 
 .layer-dot.region {
@@ -855,6 +920,17 @@ a:focus-visible {
     rgba(163, 61, 32, 0.08) 5px
   );
   display: inline-block;
+}
+
+.hatch-swatch.village {
+  border-color: #1b7a52;
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(27, 122, 82, 0.44),
+    rgba(27, 122, 82, 0.44) 2px,
+    rgba(27, 122, 82, 0.08) 2px,
+    rgba(27, 122, 82, 0.08) 5px
+  );
 }
 
 .stroke-swatch {
@@ -1081,6 +1157,11 @@ a:focus-visible {
   color: #8f2f14;
 }
 
+.era-tag.village {
+  background: hsla(152, 62%, 31%, 0.16);
+  color: #135738;
+}
+
 .era-tag.ward {
   background: hsla(195, 74%, 30%, 0.15);
   color: #0e4d63;
@@ -1088,6 +1169,11 @@ a:focus-visible {
 
 [data-theme="dark"] .era-tag.plantation {
   color: #f09574;
+}
+
+[data-theme="dark"] .era-tag.village {
+  background: hsla(152, 62%, 52%, 0.22);
+  color: #7eeab4;
 }
 
 [data-theme="dark"] .era-tag.ward {
@@ -1143,6 +1229,11 @@ a:focus-visible {
 .popup-era.notable {
   background: #faeccb;
   color: #7d4a05;
+}
+
+.popup-era.village {
+  background: #d5f2e3;
+  color: #0f4f33;
 }
 
 .popup-era.ward {

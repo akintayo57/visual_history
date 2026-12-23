@@ -1,42 +1,42 @@
 {
   "dataset_name": "guyana",
   "era_label": "1834 Emancipation Snapshot",
-  "built_at_utc": "2026-12-22T21:42:28Z",
+  "built_at_utc": "2026-12-23T04:36:51Z",
   "crs": "EPSG:4326",
   "total_territories": 4,
-  "total_estates": 1382,
-  "located_estates": 800,
-  "unlocated_estates": 582,
-  "total_polygons": 531,
+  "total_estates": 1499,
+  "located_estates": 869,
+  "unlocated_estates": 630,
+  "total_polygons": 576,
   "polygon_coverage_pct": 38.4,
-  "total_sources": 19,
+  "total_sources": 41,
   "territories": [
     {
       "territory_pcode": "GY-ESS",
       "name": "Essequibo",
       "region": "British Guiana",
-      "estate_count": 279,
-      "located_count": 175,
-      "polygon_count": 109,
-      "polygon_coverage_pct": 39.1
+      "estate_count": 307,
+      "located_count": 191,
+      "polygon_count": 118,
+      "polygon_coverage_pct": 38.4
     },
     {
       "territory_pcode": "GY-DEM",
       "name": "Demerara",
       "region": "British Guiana",
-      "estate_count": 534,
-      "located_count": 406,
-      "polygon_count": 305,
-      "polygon_coverage_pct": 57.1
+      "estate_count": 546,
+      "located_count": 416,
+      "polygon_count": 310,
+      "polygon_coverage_pct": 56.8
     },
     {
       "territory_pcode": "GY-BER",
       "name": "Berbice",
       "region": "British Guiana",
-      "estate_count": 432,
-      "located_count": 219,
-      "polygon_count": 117,
-      "polygon_coverage_pct": 27.1
+      "estate_count": 509,
+      "located_count": 262,
+      "polygon_count": 148,
+      "polygon_coverage_pct": 29.1
     },
     {
       "territory_pcode": "GY-BG",

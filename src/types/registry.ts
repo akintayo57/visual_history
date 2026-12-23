@@ -70,6 +70,14 @@ export interface EstatePointProperties {
   district?: string | null;
   enslaved_count_notes?: string | null;
   has_polygon: boolean;
+  is_village_movement?: boolean;
+  village_pcode?: string | null;
+  village_name?: string | null;
+  village_purchase_type?: string | null;
+  village_purchase_year?: number | null;
+  village_purchase_price?: string | null;
+  village_purchaser_count?: number | null;
+  village_acreage?: number | null;
 }
 
 export interface EstatePointFeature {

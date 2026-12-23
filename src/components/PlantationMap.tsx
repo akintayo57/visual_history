@@ -44,6 +44,8 @@ interface PlantationMapProps {
   manifest: RegistryManifest | null;
   wards: MunicipalWardFeature[];
   selectedPcode: string | null;
+  useSnapshotYear: boolean;
+  snapshotYear: number;
   onSelectEstateByPcode: (pcode: string) => void;
   onResetView: () => void;
 }
@@ -76,6 +78,15 @@ const NOTABLE_LAYER_IDS = [
   "notable-label",
 ];
 
+const VILLAGE_LAYER_IDS = [
+  "village-polygons-fill",
+  "village-polygons-line",
+  "village-polygons-selected",
+  "village-halo",
+  "village-point",
+  "village-label",
+];
+
 function createHatchImageData(isDark: boolean): { width: number; height: number; data: Uint8Array } {
   const size = 12;
   const data = new Uint8Array(size * size * 4);
@@ -90,6 +101,34 @@ function createHatchImageData(isDark: boolean): { width: number; height: number;
     for (let x = 0; x < size; x++) {
       const idx = (y * size + x) * 4;
       const diag = (x + y) % size;
+      const onStripe = diag === 0 || diag === 1;
+      data[idx] = r;
+      data[idx + 1] = g;
+      data[idx + 2] = b;
+      data[idx + 3] = onStripe ? stripeAlpha : baseAlpha;
+    }
+  }
+  return { width: size, height: size, data };
+}
+
+function createVillageHatchImageData(isDark: boolean): {
+  width: number;
+  height: number;
+  data: Uint8Array;
+} {
+  const size = 12;
+  const data = new Uint8Array(size * size * 4);
+  // Emerald diagonal hatch for post-Emancipation Village Movement free villages
+  const r = isDark ? 88 : 27;
+  const g = isDark ? 214 : 122;
+  const b = isDark ? 152 : 82;
+  const stripeAlpha = isDark ? 120 : 102;
+  const baseAlpha = isDark ? 26 : 20;
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = (y * size + x) * 4;
+      const diag = (x - y + size * 2) % size;
       const onStripe = diag === 0 || diag === 1;
       data[idx] = r;
       data[idx + 1] = g;
@@ -263,6 +302,8 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       manifest,
       wards,
       selectedPcode,
+      useSnapshotYear,
+      snapshotYear,
       onSelectEstateByPcode,
       onResetView,
     },
@@ -279,6 +320,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
     // Independent layer visibility toggles (Notable Plantations is default on Guyana)
     const [showPlantations, setShowPlantations] = useState(dataset !== "guyana");
     const [showNotable, setShowNotable] = useState(dataset === "guyana");
+    const [showVillages, setShowVillages] = useState(false);
     const [showRegions, setShowRegions] = useState(false);
     const [showTowns, setShowTowns] = useState(false);
     const [showWards, setShowWards] = useState(false);
@@ -287,6 +329,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
     useEffect(() => {
       if (dataset === "sample") {
         setShowPlantations(true);
+        setShowVillages(false);
       } else {
         setShowNotable(true);
         setShowPlantations(false);
@@ -361,13 +404,21 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       [territories, manifest]
     );
 
-    // Independent Notable Historic Estates GeoJSON (Guyana only, concise labels, no descriptions)
+    // Independent Notable Historic Estates GeoJSON (Guyana only; responds to snapshotYear when active)
     const notableGeoJson = useMemo(() => {
       if (dataset !== "guyana") {
         return { type: "FeatureCollection" as const, features: [] };
       }
       const features = allEstates
-        .filter((e) => e.geometry !== null && NOTABLE_ESTATE_MAP.has(e.properties.estate_pcode))
+        .filter((e) => {
+          if (e.geometry === null || !NOTABLE_ESTATE_MAP.has(e.properties.estate_pcode)) return false;
+          if (useSnapshotYear) {
+            const p = e.properties;
+            if (p.valid_from !== null && p.valid_from > snapshotYear) return false;
+            if (p.valid_to !== null && p.valid_to < snapshotYear) return false;
+          }
+          return true;
+        })
         .map((e) => {
           const entry = NOTABLE_ESTATE_MAP.get(e.properties.estate_pcode)!;
           return {
@@ -383,19 +434,62 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           };
         });
       return { type: "FeatureCollection" as const, features };
-    }, [dataset, allEstates]);
+    }, [dataset, allEstates, useSnapshotYear, snapshotYear]);
 
     const notablePolygonsGeoJson = useMemo(() => {
       if (dataset !== "guyana") {
         return { type: "FeatureCollection" as const, features: [] };
       }
+      const visibleNotableIds = new Set(notableGeoJson.features.map((f) => f.properties.estate_pcode));
       return {
         type: "FeatureCollection" as const,
         features: (polygons?.features ?? []).filter((pf) =>
-          NOTABLE_ESTATE_MAP.has(pf.properties.estate_pcode)
+          visibleNotableIds.has(pf.properties.estate_pcode)
         ),
       };
-    }, [dataset, polygons]);
+    }, [dataset, polygons, notableGeoJson]);
+
+    // Independent Village Movement Layer (1839-1860 Free Villages; emerges chronologically with snapshotYear)
+    const villageGeoJson = useMemo(() => {
+      if (dataset !== "guyana") {
+        return { type: "FeatureCollection" as const, features: [] };
+      }
+      const features = filteredEstates
+        .filter(
+          (e) =>
+            e.geometry !== null &&
+            e.properties.is_village_movement &&
+            (!useSnapshotYear || (e.properties.village_purchase_year ?? 1860) <= snapshotYear)
+        )
+        .map((e) => ({
+          type: "Feature" as const,
+          geometry: e.geometry!,
+          properties: {
+            estate_pcode: e.properties.estate_pcode,
+            village_pcode: e.properties.village_pcode ?? "",
+            name: e.properties.village_name ?? e.properties.name,
+            former_name: e.properties.name,
+            village_purchase_year: e.properties.village_purchase_year,
+            village_purchase_price: e.properties.village_purchase_price ?? "",
+            village_purchaser_count: e.properties.village_purchaser_count,
+            village_purchase_type: e.properties.village_purchase_type ?? "village_1860_census",
+          },
+        }));
+      return { type: "FeatureCollection" as const, features };
+    }, [dataset, filteredEstates, useSnapshotYear, snapshotYear]);
+
+    const villagePolygonsGeoJson = useMemo(() => {
+      if (dataset !== "guyana") {
+        return { type: "FeatureCollection" as const, features: [] };
+      }
+      const visibleVillageIds = new Set(villageGeoJson.features.map((f) => f.properties.estate_pcode));
+      return {
+        type: "FeatureCollection" as const,
+        features: (polygons?.features ?? []).filter((pf) =>
+          visibleVillageIds.has(pf.properties.estate_pcode)
+        ),
+      };
+    }, [dataset, polygons, villageGeoJson]);
 
     const overlappingEstatesForWard = useMemo(() => {
       if (!selectedWard || dataset !== "guyana") return [];
@@ -412,11 +506,14 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       visiblePolygonsGeoJson,
       notableGeoJson,
       notablePolygonsGeoJson,
+      villageGeoJson,
+      villagePolygonsGeoJson,
       colorBy,
       selectedPcode,
       theme,
       showPlantations,
       showNotable,
+      showVillages,
     });
     latestRef.current = {
       territories,
@@ -425,11 +522,14 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       visiblePolygonsGeoJson,
       notableGeoJson,
       notablePolygonsGeoJson,
+      villageGeoJson,
+      villagePolygonsGeoJson,
       colorBy,
       selectedPcode,
       theme,
       showPlantations,
       showNotable,
+      showVillages,
     };
 
     // Initialize MapLibre instance
@@ -486,8 +586,24 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       });
 
       map.on("click", "notable-polygons-fill", (e) => {
-        const priority = ["notable-point", "unclustered-point", "clusters"].filter((id) =>
-          Boolean(map.getLayer(id))
+        const priority = ["notable-point", "village-point", "unclustered-point", "clusters"].filter(
+          (id) => Boolean(map.getLayer(id))
+        );
+        if (priority.length > 0 && map.queryRenderedFeatures(e.point, { layers: priority }).length > 0) {
+          return;
+        }
+        const pcode = e.features?.[0]?.properties?.estate_pcode;
+        if (pcode) selectCallbackRef.current(String(pcode));
+      });
+
+      map.on("click", "village-point", (e) => {
+        const pcode = e.features?.[0]?.properties?.estate_pcode;
+        if (pcode) selectCallbackRef.current(String(pcode));
+      });
+
+      map.on("click", "village-polygons-fill", (e) => {
+        const priority = ["notable-point", "village-point", "unclustered-point", "clusters"].filter(
+          (id) => Boolean(map.getLayer(id))
         );
         if (priority.length > 0 && map.queryRenderedFeatures(e.point, { layers: priority }).length > 0) {
           return;
@@ -502,8 +618,8 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       });
 
       map.on("click", "estates-polygons-fill", (e) => {
-        const priority = ["notable-point", "unclustered-point", "clusters"].filter((id) =>
-          Boolean(map.getLayer(id))
+        const priority = ["notable-point", "village-point", "unclustered-point", "clusters"].filter(
+          (id) => Boolean(map.getLayer(id))
         );
         if (priority.length > 0 && map.queryRenderedFeatures(e.point, { layers: priority }).length > 0) {
           return;
@@ -514,9 +630,13 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
 
       // Click a town boundary to zoom into that town
       map.on("click", "ctx-munis-hit", (e) => {
-        const priority = ["notable-point", "unclustered-point", "clusters", "ctx-wards-hit"].filter(
-          (id) => Boolean(map.getLayer(id))
-        );
+        const priority = [
+          "notable-point",
+          "village-point",
+          "unclustered-point",
+          "clusters",
+          "ctx-wards-hit",
+        ].filter((id) => Boolean(map.getLayer(id)));
         if (priority.length > 0 && map.queryRenderedFeatures(e.point, { layers: priority }).length > 0) {
           return;
         }
@@ -532,8 +652,8 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
 
       // Click a municipal ward to inspect it (yields to point markers when directly overlapping)
       map.on("click", "ctx-wards-hit", (e) => {
-        const priority = ["notable-point", "unclustered-point", "clusters"].filter((id) =>
-          Boolean(map.getLayer(id))
+        const priority = ["notable-point", "village-point", "unclustered-point", "clusters"].filter(
+          (id) => Boolean(map.getLayer(id))
         );
         if (priority.length > 0 && map.queryRenderedFeatures(e.point, { layers: priority }).length > 0) {
           return;
@@ -568,6 +688,30 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
         popup.remove();
       });
 
+      map.on("mouseenter", "village-point", (e) => {
+        map.getCanvas().style.cursor = "pointer";
+        const f = e.features?.[0];
+        if (!f || f.geometry.type !== "Point") return;
+        const p = f.properties;
+        const yr = p.village_purchase_year ? ` (${p.village_purchase_year})` : " (1860 Census)";
+        const price = p.village_purchase_price ? ` · ${p.village_purchase_price}` : "";
+        const former =
+          p.former_name && p.former_name !== p.name ? ` · fmr. ${p.former_name}` : "";
+        popup
+          .setLngLat(f.geometry.coordinates as [number, number])
+          .setHTML(
+            `<div class="maplibre-popup-card">` +
+              `<span class="popup-era village">Free Village · Village Movement</span><br/>` +
+              `<strong>${p.name}${yr}</strong><br/>` +
+              `<span>${p.village_pcode || p.estate_pcode}${price}${former}</span></div>`
+          )
+          .addTo(map);
+      });
+      map.on("mouseleave", "village-point", () => {
+        map.getCanvas().style.cursor = "";
+        popup.remove();
+      });
+
       map.on("mouseenter", "unclustered-point", (e) => {
         map.getCanvas().style.cursor = "pointer";
         const f = e.features?.[0];
@@ -590,7 +734,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       });
 
       map.on("mousemove", "ctx-wards-hit", (e) => {
-        const pointLayers = ["notable-point", "unclustered-point"].filter((id) =>
+        const pointLayers = ["notable-point", "village-point", "unclustered-point"].filter((id) =>
           Boolean(map.getLayer(id))
         );
         if (
@@ -636,6 +780,18 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       map.on("mouseleave", "estates-polygons-fill", () => {
         map.getCanvas().style.cursor = "";
       });
+      map.on("mouseenter", "notable-polygons-fill", () => {
+        map.getCanvas().style.cursor = "pointer";
+      });
+      map.on("mouseleave", "notable-polygons-fill", () => {
+        map.getCanvas().style.cursor = "";
+      });
+      map.on("mouseenter", "village-polygons-fill", () => {
+        map.getCanvas().style.cursor = "pointer";
+      });
+      map.on("mouseleave", "village-polygons-fill", () => {
+        map.getCanvas().style.cursor = "";
+      });
       map.on("mouseenter", "ctx-munis-hit", () => {
         map.getCanvas().style.cursor = "pointer";
       });
@@ -650,12 +806,17 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
         const selectedTarget = cur.selectedPcode ?? "";
         const plantVis = cur.showPlantations ? "visible" : "none";
         const notableVis = cur.showNotable ? "visible" : "none";
+        const villageVis = cur.showVillages ? "visible" : "none";
 
-        // Register diagonal archival hatch pattern for Layer C plantation footprints
+        // Register diagonal archival hatch patterns for Layer C footprints & Village Movement
         if (map.hasImage("plantation-hatch")) {
           map.removeImage("plantation-hatch");
         }
         map.addImage("plantation-hatch", createHatchImageData(isDark));
+        if (map.hasImage("village-hatch")) {
+          map.removeImage("village-hatch");
+        }
+        map.addImage("village-hatch", createVillageHatchImageData(isDark));
 
         // Add data sources immediately populated with latest state
         map.addSource("territories", {
@@ -1061,6 +1222,106 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           },
         });
 
+        // Independent Village Movement Layer (1839-1860 Free Villages — emerald hatch footprints + pins)
+        map.addSource("village-polygons", {
+          type: "geojson",
+          data: cur.villagePolygonsGeoJson as unknown as GeoJSON.FeatureCollection,
+        });
+        map.addSource("village-estates", {
+          type: "geojson",
+          data: cur.villageGeoJson as unknown as GeoJSON.FeatureCollection,
+        });
+
+        map.addLayer({
+          id: "village-polygons-fill",
+          type: "fill",
+          source: "village-polygons",
+          minzoom: 8.2,
+          layout: { visibility: villageVis },
+          paint: {
+            "fill-pattern": "village-hatch",
+            "fill-opacity": [
+              "case",
+              ["==", ["get", "estate_pcode"], selectedTarget],
+              1,
+              0.92,
+            ],
+          },
+        });
+
+        map.addLayer({
+          id: "village-polygons-line",
+          type: "line",
+          source: "village-polygons",
+          minzoom: 8.2,
+          layout: { visibility: villageVis },
+          paint: {
+            "line-color": isDark ? "#58d698" : "#156341",
+            "line-width": 2.0,
+            "line-opacity": 0.94,
+          },
+        });
+
+        map.addLayer({
+          id: "village-polygons-selected",
+          type: "line",
+          source: "village-polygons",
+          minzoom: 8.2,
+          filter: ["==", ["get", "estate_pcode"], selectedTarget],
+          layout: { visibility: villageVis },
+          paint: {
+            "line-color": selectedStroke,
+            "line-width": 3,
+          },
+        });
+
+        map.addLayer({
+          id: "village-halo",
+          type: "circle",
+          source: "village-estates",
+          layout: { visibility: villageVis },
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 8.5, 12, 11.5],
+            "circle-color": isDark ? "#4fd190" : "#1b7a52",
+            "circle-opacity": 0.22,
+            "circle-stroke-width": 1.5,
+            "circle-stroke-color": isDark ? "#6be0a6" : "#145e3e",
+          },
+        });
+
+        map.addLayer({
+          id: "village-point",
+          type: "circle",
+          source: "village-estates",
+          layout: { visibility: villageVis },
+          paint: {
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 6, 4.2, 12, 6.0],
+            "circle-color": isDark ? "#58d698" : "#1b7a52",
+            "circle-stroke-width": 1.5,
+            "circle-stroke-color": isDark ? "#131f19" : "#f4fbf7",
+          },
+        });
+
+        map.addLayer({
+          id: "village-label",
+          type: "symbol",
+          source: "village-estates",
+          layout: {
+            visibility: villageVis,
+            "text-field": ["get", "name"],
+            "text-font": ["Noto Sans Bold"],
+            "text-size": ["interpolate", ["linear"], ["zoom"], 6, 9.8, 11, 11.2],
+            "text-offset": [0, 1.35],
+            "text-max-width": 11,
+            "text-allow-overlap": false,
+          },
+          paint: {
+            "text-color": isDark ? "#9bf2c6" : "#0f4f33",
+            "text-halo-color": isDark ? "#131c17" : "#f4fbf7",
+            "text-halo-width": 1.8,
+          },
+        });
+
         setStyleReadyVersion((v) => v + 1);
       });
 
@@ -1116,6 +1377,16 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       if (notablePolySrc) {
         notablePolySrc.setData(notablePolygonsGeoJson as unknown as GeoJSON.FeatureCollection);
       }
+
+      const villageSrc = map.getSource("village-estates") as GeoJSONSource | undefined;
+      if (villageSrc) {
+        villageSrc.setData(villageGeoJson as unknown as GeoJSON.FeatureCollection);
+      }
+
+      const villagePolySrc = map.getSource("village-polygons") as GeoJSONSource | undefined;
+      if (villagePolySrc) {
+        villagePolySrc.setData(villagePolygonsGeoJson as unknown as GeoJSON.FeatureCollection);
+      }
     }, [
       styleReadyVersion,
       territories,
@@ -1124,9 +1395,11 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       visiblePolygonsGeoJson,
       notableGeoJson,
       notablePolygonsGeoJson,
+      villageGeoJson,
+      villagePolygonsGeoJson,
     ]);
 
-    // Toggle Plantations & Notable layer visibility independently
+    // Toggle Plantations, Notable & Villages layer visibility independently
     useEffect(() => {
       const map = mapRef.current;
       if (!map || !map.getLayer("unclustered-point")) return;
@@ -1138,7 +1411,11 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       NOTABLE_LAYER_IDS.forEach((id) => {
         if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", notableVis);
       });
-    }, [showPlantations, showNotable, dataset, styleReadyVersion]);
+      const villageVis = showVillages && dataset === "guyana" ? "visible" : "none";
+      VILLAGE_LAYER_IDS.forEach((id) => {
+        if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", villageVis);
+      });
+    }, [showPlantations, showNotable, showVillages, dataset, styleReadyVersion]);
 
     // Sync point coloring mode (estate_type vs geocode_confidence)
     useEffect(() => {
@@ -1162,6 +1439,9 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       }
       if (map.getLayer("notable-polygons-selected")) {
         map.setFilter("notable-polygons-selected", ["==", ["get", "estate_pcode"], target]);
+      }
+      if (map.getLayer("village-polygons-selected")) {
+        map.setFilter("village-polygons-selected", ["==", ["get", "estate_pcode"], target]);
       }
       if (map.getLayer("estates-polygons-tint")) {
         map.setPaintProperty("estates-polygons-tint", "fill-opacity", [
@@ -1542,7 +1822,11 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       flyToEstate(estate, footprint) {
         const map = mapRef.current;
         if (!map) return;
-        if (dataset !== "guyana" || !NOTABLE_ESTATE_MAP.has(estate.properties.estate_pcode)) {
+        const p = estate.properties;
+        const isNotable = dataset === "guyana" && NOTABLE_ESTATE_MAP.has(p.estate_pcode);
+        if (dataset === "guyana" && p.is_village_movement && !isNotable) {
+          setShowVillages(true);
+        } else if (!isNotable) {
           setShowPlantations(true);
         }
         if (footprint) {
@@ -1602,6 +1886,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
     const activeLayerNames: string[] = [];
     if (showPlantations) activeLayerNames.push("Plantations");
     if (showNotable && dataset === "guyana") activeLayerNames.push("Notable");
+    if (showVillages && dataset === "guyana") activeLayerNames.push("Villages");
     if (showRegions && dataset === "guyana") activeLayerNames.push("Regions");
     if (showTowns && dataset === "guyana") activeLayerNames.push("Towns");
     if (showWards && dataset === "guyana") activeLayerNames.push("Wards");
@@ -1691,6 +1976,17 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
                 >
                   <span className="layer-dot notable" aria-hidden="true" />
                   Notable ({notableGeoJson.features.length})
+                </button>
+                <button
+                  type="button"
+                  id="layer-villages"
+                  className={`layer-pill ${showVillages ? "active village" : ""}`}
+                  aria-pressed={showVillages}
+                  onClick={() => setShowVillages((v) => !v)}
+                  title="Toggle Post-Emancipation Village Movement Free Villages (1839–1860)"
+                >
+                  <span className="layer-dot village" aria-hidden="true" />
+                  Villages ({villageGeoJson.features.length})
                 </button>
                 <button
                   type="button"
@@ -1884,6 +2180,11 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
             {showNotable && dataset === "guyana" && (
               <span className="legend-entry">
                 <span className="layer-dot notable" /> Notable Plantations
+              </span>
+            )}
+            {showVillages && dataset === "guyana" && (
+              <span className="legend-entry">
+                <span className="hatch-swatch village" /> Village Movement (1839–1860)
               </span>
             )}
             {showRegions && dataset === "guyana" && (

@@ -723,17 +723,325 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
                     "district": item.get("district") or None,
                     "enslaved_count_notes": item.get("enslaved_count_notes") or None,
                     "has_polygon": has_poly,
+                    "is_village_movement": False,
+                    "village_pcode": None,
+                    "village_name": None,
+                    "village_purchase_type": None,
+                    "village_purchase_year": None,
+                    "village_purchase_price": None,
+                    "village_purchaser_count": None,
+                    "village_acreage": None,
                 },
             }
         )
 
+    # Helper indexes over already-built estates_points & estates_polygons
+    by_terr_norm: dict[tuple[str, str], dict[str, Any]] = {}
+    poly_pcodes: set[str] = {pf["properties"]["estate_pcode"] for pf in estates_polygons}
+    for ef in estates_points:
+        p = ef["properties"]
+        key = (p["territory_pcode"], normalize_name(p["name"]))
+        if key not in by_terr_norm:
+            by_terr_norm[key] = ef
+
+    def register_source(title: str, url: str | None) -> str:
+        sid = make_source_id(title)
+        if sid not in sources_map:
+            repo = (
+                "The Guyana Story (Odeen Ishmael)"
+                if "guyana story" in title.lower()
+                else "Louverture.ch — Dutch-Swiss Berbice Colonial Archive"
+                if "louverture" in title.lower()
+                else "Guyana / British Guiana Genealogical Society (GBGGS)"
+                if "gbggs" in title.lower() or (url and "gbggs.org" in url)
+                else "Internet Archive / ACLS Historical Archive"
+            )
+            sources_map[sid] = {
+                "source_id": sid,
+                "title": title,
+                "repository": repo,
+                "url": url or None,
+                "citation_text": f"{title}. Archived in {repo}.",
+            }
+        return sid
+
+    # ------------------------------------------------------------------
+    # Wave 1: Merge pre-1794 Dutch slave plantations (1627-1769)
+    # ------------------------------------------------------------------
+    early_csv = REPO_ROOT / "data" / "guyana" / "early_plantations_pre1794.csv"
+    early_buffer_names = {
+        "lilienburg",
+        "peereboom",
+        "fort nassau van pere plantations",
+        "nova zeelandia new middelburg plantations",
+        "kyk over al wic company plantations",
+    }
+    if early_csv.exists():
+        with early_csv.open(encoding="utf-8") as ef_in:
+            for row in csv.DictReader(ef_in):
+                ename = (row.get("name") or "").strip()
+                tp = (row.get("territory_pcode") or "GY-BG").strip()
+                nk = normalize_name(ename)
+                if not ename or not nk:
+                    continue
+                vf = int(row["valid_from"]) if (row.get("valid_from") or "").strip() else None
+                vt = int(row["valid_to"]) if (row.get("valid_to") or "").strip() else None
+                sid = register_source(row["source_title"].strip(), (row.get("source_url") or "").strip() or None)
+                alts = [a.strip() for a in (row.get("alt_names") or "").split("|") if a.strip()]
+
+                existing = by_terr_norm.get((tp, nk))
+                if existing is not None:
+                    ep = existing["properties"]
+                    if vf is not None and (ep["valid_from"] is None or vf < ep["valid_from"]):
+                        ep["valid_from"] = vf
+                    if sid not in ep["primary_source_ids"]:
+                        ep["primary_source_ids"].append(sid)
+                    for a in alts:
+                        if a != ep["name"] and a not in ep["alt_names"]:
+                            ep["alt_names"].append(a)
+                    continue
+
+                # New pre-1794 estate record
+                epcode = allocator.allocate(tp, f"early__{nk}")
+                seen_pcode_in_run.add(epcode)
+
+                lon_s = (row.get("fallback_lon") or "").strip()
+                lat_s = (row.get("fallback_lat") or "").strip()
+                pt_geom = None
+                geo_conf_e = "unlocated"
+                has_poly_e = False
+                if lon_s and lat_s:
+                    lon_f, lat_f = round(float(lon_s), 5), round(float(lat_s), 5)
+                    pt_geom = {"type": "Point", "coordinates": [lon_f, lat_f]}
+                    geo_conf_e = "historical_map_georef" if row.get("geo_lookup_alias") else "estimated_linear_order"
+                    if nk in early_buffer_names and epcode not in poly_pcodes:
+                        buf = make_geodesic_buffer(lon_f, lat_f, radius_m=890.0)
+                        mpoly = to_multipolygon(buf, simplify_tol=0.00018, ndigits=5)
+                        estates_polygons.append(
+                            {
+                                "type": "Feature",
+                                "geometry": mpoly,
+                                "properties": {
+                                    "footprint_id": f"POLY-{epcode}-{vf or 1763}",
+                                    "estate_pcode": epcode,
+                                    "area_hectares": compute_area_hectares(mpoly),
+                                    "boundary_confidence": "approximate_buffer",
+                                    "source_map": "Indicative ~250 ha riverfront buffer around verified GeoNames historical coordinate",
+                                    "valid_year": vf or 1763,
+                                },
+                            }
+                        )
+                        poly_pcodes.add(epcode)
+                        has_poly_e = True
+
+                ens_val = int(row["enslaved_count"]) if (row.get("enslaved_count") or "").strip() else None
+                new_feat = {
+                    "type": "Feature",
+                    "geometry": pt_geom,
+                    "properties": {
+                        "estate_pcode": epcode,
+                        "territory_pcode": tp,
+                        "name": ename,
+                        "alt_names": alts,
+                        "estate_type": (row.get("estate_type") or "unknown").strip(),
+                        "status": "abandoned" if (vt is not None and vt <= 1790) else "active",
+                        "valid_from": vf,
+                        "valid_to": vt,
+                        "geocode_confidence": geo_conf_e,
+                        "enslaved_count": ens_val,
+                        "primary_source_ids": [sid],
+                        "district": (row.get("district") or "").strip() or None,
+                        "enslaved_count_notes": f"{ens_val} enslaved (early colonial record)" if ens_val else None,
+                        "has_polygon": has_poly_e,
+                        "is_village_movement": False,
+                        "village_pcode": None,
+                        "village_name": None,
+                        "village_purchase_type": None,
+                        "village_purchase_year": None,
+                        "village_purchase_price": None,
+                        "village_purchaser_count": None,
+                        "village_acreage": None,
+                    },
+                }
+                estates_points.append(new_feat)
+                by_terr_norm[(tp, nk)] = new_feat
+
+    # ------------------------------------------------------------------
+    # Wave 3: Merge Village Movement records (1839-1860) linked by estate_pcode
+    # ------------------------------------------------------------------
+    villages_csv = REPO_ROOT / "data" / "guyana" / "village_purchases.csv"
+    explicit_village_parent_pcode: dict[tuple[str, str], str] = {
+        ("GY-DEM", "victoria"): "GY-DEM-E0338",           # Northbrook
+        ("GY-DEM", "buxton"): "GY-DEM-E0326",             # New Orange Nassau
+        ("GY-DEM", "friendship"): "GY-DEM-E0160",         # Friendship
+        ("GY-DEM", "plaisance"): "GY-DEM-E0365",          # Plaisance
+        ("GY-DEM", "den amstel"): "GY-DEM-E0117",         # Den Amstel
+        ("GY-DEM", "kitty"): "GY-DEM-E0236",              # Kitty
+        ("GY-DEM", "bachelors adventure"): "GY-DEM-E0028",
+        ("GY-ESS", "queenstown"): "GY-ESS-E0068",         # Dageraad & Mocca frontlands
+        ("GY-ESS", "williamstown"): "GY-ESS-E0011",       # Aberdeen frontlands
+        ("GY-BER", "providence berbice"): "GY-BER-E0328", # Providence
+    }
+    by_pcode_map: dict[str, dict[str, Any]] = {ef["properties"]["estate_pcode"]: ef for ef in estates_points}
+    village_linked_count = 0
+    village_created_count = 0
+
+    if villages_csv.exists():
+        with villages_csv.open(encoding="utf-8") as vf_in:
+            for row in csv.DictReader(vf_in):
+                vpcode = (row.get("village_pcode") or "").strip()
+                vname = (row.get("village_name") or "").strip()
+                former = (row.get("former_plantation_name") or vname).strip()
+                tp = (row.get("territory_pcode") or "GY-BG").strip()
+                dist = (row.get("district") or "").strip() or None
+                ptype = (row.get("purchase_type") or "village_1860_census").strip()
+                pyear = int(row["purchase_year"]) if (row.get("purchase_year") or "").strip() else None
+                pprice = (row.get("purchase_price_raw") or "").strip() or None
+                pcount = int(row["purchaser_count"]) if (row.get("purchaser_count") or "").strip() else None
+                pacres = float(row["acreage"]) if (row.get("acreage") or "").strip() else None
+                sid = register_source(row["source_title"].strip(), (row.get("source_url") or "").strip() or None)
+
+                vnk = normalize_name(vname)
+                fnk = normalize_name(former)
+                target_ef = None
+
+                if (tp, vnk) in explicit_village_parent_pcode:
+                    target_ef = by_pcode_map.get(explicit_village_parent_pcode[(tp, vnk)])
+                if target_ef is None:
+                    target_ef = by_terr_norm.get((tp, fnk)) or by_terr_norm.get((tp, vnk))
+                if target_ef is None:
+                    # Fuzzy fallback within same county (high threshold >= 90)
+                    cand_keys = [k[1] for k in by_terr_norm if k[0] == tp]
+                    if cand_keys:
+                        res = process.extractOne(fnk or vnk, cand_keys, scorer=fuzz.ratio)
+                        if res and res[1] >= 90:
+                            target_ef = by_terr_norm.get((tp, res[0]))
+
+                if target_ef is not None:
+                    ep = target_ef["properties"]
+                    ep["status"] = "subdivided"
+                    ep["is_village_movement"] = True
+                    ep["village_pcode"] = vpcode
+                    ep["village_name"] = vname
+                    ep["village_purchase_type"] = ptype
+                    ep["village_purchase_year"] = pyear
+                    ep["village_purchase_price"] = pprice
+                    ep["village_purchaser_count"] = pcount
+                    ep["village_acreage"] = pacres
+                    if vname != ep["name"] and vname not in ep["alt_names"]:
+                        ep["alt_names"].append(vname)
+                    start_yr = pyear or 1860
+                    if ep["valid_from"] is None or ep["valid_from"] > start_yr:
+                        ep["valid_from"] = start_yr
+                    end_yr = max(pyear or 1860, 1860)
+                    if ep["valid_to"] is None or ep["valid_to"] < end_yr:
+                        ep["valid_to"] = end_yr
+                    if sid not in ep["primary_source_ids"]:
+                        ep["primary_source_ids"].append(sid)
+
+                    # Try to attach a 1949 polygon if this village's estate didn't have one yet
+                    epcode = ep["estate_pcode"]
+                    if epcode not in poly_pcodes:
+                        m1, s1 = match_pool(vnk, tp, t1_by_terr, 84)
+                        if not m1 and fnk and fnk != vnk:
+                            m1, s1 = match_pool(fnk, tp, t1_by_terr, 84)
+                        if m1 and s1 >= 85:
+                            if target_ef["geometry"] is None:
+                                target_ef["geometry"] = {"type": "Point", "coordinates": [m1["lon"], m1["lat"]]}
+                                ep["geocode_confidence"] = "historical_map_georef"
+                            mpoly = to_multipolygon(m1["geom"], simplify_tol=0.00018, ndigits=5)
+                            estates_polygons.append(
+                                {
+                                    "type": "Feature",
+                                    "geometry": mpoly,
+                                    "properties": {
+                                        "footprint_id": f"POLY-{epcode}-1949",
+                                        "estate_pcode": epcode,
+                                        "area_hectares": compute_area_hectares(mpoly),
+                                        "boundary_confidence": "georeferenced_map",
+                                        "source_map": "Directorate of Colonial Surveys, 1949 Coastal Villages (digitized via GuyNode)",
+                                        "valid_year": 1949,
+                                    },
+                                }
+                            )
+                            poly_pcodes.add(epcode)
+                            ep["has_polygon"] = True
+                    village_linked_count += 1
+                else:
+                    # Create a clean village-estate record for 1860 Free Villages without a prior plantation entry
+                    epcode = allocator.allocate(tp, f"village__{vnk}")
+                    m1, s1 = match_pool(vnk, tp, t1_by_terr, 82)
+                    m2, s2 = (None, 0) if (m1 and s1 >= 90) else match_pool(vnk, tp, t2_by_terr, 82)
+                    pt_geom = None
+                    geo_conf_v = "unlocated"
+                    has_poly_v = False
+                    if m1 and s1 >= 84:
+                        pt_geom = {"type": "Point", "coordinates": [m1["lon"], m1["lat"]]}
+                        geo_conf_v = "historical_map_georef"
+                        mpoly = to_multipolygon(m1["geom"], simplify_tol=0.00018, ndigits=5)
+                        estates_polygons.append(
+                            {
+                                "type": "Feature",
+                                "geometry": mpoly,
+                                "properties": {
+                                    "footprint_id": f"POLY-{epcode}-1949",
+                                    "estate_pcode": epcode,
+                                    "area_hectares": compute_area_hectares(mpoly),
+                                    "boundary_confidence": "georeferenced_map",
+                                    "source_map": "Directorate of Colonial Surveys, 1949 Coastal Villages (digitized via GuyNode)",
+                                    "valid_year": 1949,
+                                },
+                            }
+                        )
+                        poly_pcodes.add(epcode)
+                        has_poly_v = True
+                    elif m2:
+                        pt_geom = {"type": "Point", "coordinates": [m2["lon"], m2["lat"]]}
+                        geo_conf_v = "historical_map_georef" if (m2.get("is_estate_code") and s2 >= 95) else "estimated_linear_order"
+
+                    new_v_feat = {
+                        "type": "Feature",
+                        "geometry": pt_geom,
+                        "properties": {
+                            "estate_pcode": epcode,
+                            "territory_pcode": tp,
+                            "name": vname,
+                            "alt_names": [former] if former and former != vname else [],
+                            "estate_type": "provision",
+                            "status": "subdivided",
+                            "valid_from": pyear or 1860,
+                            "valid_to": 1860,
+                            "geocode_confidence": geo_conf_v,
+                            "enslaved_count": None,
+                            "primary_source_ids": [sid],
+                            "district": dist,
+                            "enslaved_count_notes": None,
+                            "has_polygon": has_poly_v,
+                            "is_village_movement": True,
+                            "village_pcode": vpcode,
+                            "village_name": vname,
+                            "village_purchase_type": ptype,
+                            "village_purchase_year": pyear,
+                            "village_purchase_price": pprice,
+                            "village_purchaser_count": pcount,
+                            "village_acreage": pacres,
+                        },
+                    }
+                    estates_points.append(new_v_feat)
+                    by_terr_norm[(tp, vnk)] = new_v_feat
+                    by_pcode_map[epcode] = new_v_feat
+                    village_created_count += 1
+
     sources_list = sorted(sources_map.values(), key=lambda x: x["source_id"])
     allocator.save()
     write_staging(staging_dir, territories, estates_points, estates_polygons, sources_list)
+    vm_total = sum(1 for e in estates_points if e["properties"].get("is_village_movement"))
+    vm_polys = sum(1 for e in estates_points if e["properties"].get("is_village_movement") and e["properties"].get("has_polygon"))
     print(
         f"[ingest] guyana: {len(territories)} territories, {len(estates_points)} estates "
         f"({sum(1 for e in estates_points if e['geometry'])} located), "
-        f"{len(estates_polygons)} footprints, {len(sources_list)} sources"
+        f"{len(estates_polygons)} footprints, {len(sources_list)} sources | "
+        f"Village Movement: {vm_total} ({village_linked_count} linked + {village_created_count} new, {vm_polys} with polygons)"
     )
 
 

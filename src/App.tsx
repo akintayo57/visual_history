@@ -190,7 +190,16 @@ export default function App() {
         if (p.valid_to !== null && p.valid_to < y) return false;
       }
       if (!q) return true;
-      const hay = [p.estate_pcode, p.name, ...p.alt_names, p.district ?? ""].join(" ").toLowerCase();
+      const hay = [
+        p.estate_pcode,
+        p.name,
+        ...p.alt_names,
+        p.district ?? "",
+        p.village_name ?? "",
+        p.village_pcode ?? "",
+      ]
+        .join(" ")
+        .toLowerCase();
       return hay.includes(q);
     });
   }, [estates, filters]);
@@ -312,6 +321,8 @@ export default function App() {
           manifest={manifest}
           wards={wards}
           selectedPcode={selectedPcode}
+          useSnapshotYear={filters.useSnapshotYear}
+          snapshotYear={filters.snapshotYear}
           onSelectEstateByPcode={handleSelectEstateByPcode}
           onResetView={handleResetView}
         />

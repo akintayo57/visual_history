@@ -77,6 +77,13 @@
     "citation_text": "GBGGS 1860 Plantations & Negro Villages (by Area). Archived in Guyana / British Guiana Genealogical Society (GBGGS)."
   },
   {
+    "source_id": "SRC-GBGGS-1860-PLANTATIONS-NEGRO-VILLAGES-THEM",
+    "title": "GBGGS 1860 Plantations & Negro Villages & Themes in African-Guyanese History",
+    "repository": "Guyana / British Guiana Genealogical Society (GBGGS)",
+    "url": "https://www.gbggs.org/resources/Transcriptions/1860Plns_Villages_byArea.pdf#page=4",
+    "citation_text": "GBGGS 1860 Plantations & Negro Villages & Themes in African-Guyanese History. Archived in Guyana / British Guiana Genealogical Society (GBGGS)."
+  },
+  {
     "source_id": "SRC-GBGGS-1860-PROPRIETORS-OF-NON-SUGAR-ESTATE",
     "title": "GBGGS 1860 Proprietors of Non-Sugar Estates",
     "repository": "Guyana / British Guiana Genealogical Society (GBGGS)",
@@ -96,6 +103,13 @@
     "repository": "Guyana / British Guiana Genealogical Society (GBGGS)",
     "url": "https://www.gbggs.org/resources/Transcriptions/1870SugarEstates.pdf#page=5",
     "citation_text": "GBGGS 1870 British Guiana Almanack \u2014 Sugar Estates. Archived in Guyana / British Guiana Genealogical Society (GBGGS)."
+  },
+  {
+    "source_id": "SRC-GBGGS-MINUTES-OF-THE-COURT-OF-POLICY-ESSEQ",
+    "title": "GBGGS Minutes of the Court of Policy \u2014 Essequibo Land Grants (1721\u20131770, p. 2)",
+    "repository": "Guyana / British Guiana Genealogical Society (GBGGS)",
+    "url": "https://www.gbggs.org/resources/Transcriptions/DutchLandGrants.pdf#page=2",
+    "citation_text": "GBGGS Minutes of the Court of Policy \u2014 Essequibo Land Grants (1721\u20131770, p. 2). Archived in Guyana / British Guiana Genealogical Society (GBGGS)."
   },
   {
     "source_id": "SRC-GBGGS-ROYAL-GAZETTE-PLANTATION-SALES-TRANS",
@@ -131,5 +145,145 @@
     "repository": "GuyNode Open Geospatial Data Portal",
     "url": "https://www.guynode.com/1860Plns_Villages_byPlnName.pdf#page=7",
     "citation_text": "GuyNode 1860 Plantations & Negro Villages (by Name). Archived in GuyNode Open Geospatial Data Portal."
+  },
+  {
+    "source_id": "SRC-LOUVERTURE-CH-1763-64-BERBICE-INTERROGATIO",
+    "title": "Louverture.ch \u2014 1763\u201364 Berbice Interrogation Transcripts",
+    "repository": "Louverture.ch \u2014 Dutch-Swiss Berbice Colonial Archive",
+    "url": "https://louverture.ch/caricom-member-states/",
+    "citation_text": "Louverture.ch \u2014 1763\u201364 Berbice Interrogation Transcripts. Archived in Louverture.ch \u2014 Dutch-Swiss Berbice Colonial Archive."
+  },
+  {
+    "source_id": "SRC-LOUVERTURE-CH-SWISS-DUTCH-BERBICE-ARCHIVAL",
+    "title": "Louverture.ch \u2014 Swiss & Dutch Berbice Archival Registry (1733\u20131781)",
+    "repository": "Louverture.ch \u2014 Dutch-Swiss Berbice Colonial Archive",
+    "url": "https://louverture.ch/caricom-member-states/",
+    "citation_text": "Louverture.ch \u2014 Swiss & Dutch Berbice Archival Registry (1733\u20131781). Archived in Louverture.ch \u2014 Dutch-Swiss Berbice Colonial Archive."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-P-33-1722-B",
+    "title": "Odeen Ishmael, The Guyana Story (p. 33 \u2014 1722 Berbice Association Estates)",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=33",
+    "citation_text": "Odeen Ishmael, The Guyana Story (p. 33 \u2014 1722 Berbice Association Estates). Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-P-33-LOUVER",
+    "title": "Odeen Ishmael, The Guyana Story (p. 33) & Louverture.ch Berbice Archive",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=33",
+    "citation_text": "Odeen Ishmael, The Guyana Story (p. 33) & Louverture.ch Berbice Archive. Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-P-39-1708-F",
+    "title": "Odeen Ishmael, The Guyana Story (p. 39 \u2014 1708 French Privateer Raid)",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=39",
+    "citation_text": "Odeen Ishmael, The Guyana Story (p. 39 \u2014 1708 French Privateer Raid). Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-P-44-1732-C",
+    "title": "Odeen Ishmael, The Guyana Story (p. 44 \u2014 1732 Cuyuni Coffee & Cocoa)",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=44",
+    "citation_text": "Odeen Ishmael, The Guyana Story (p. 44 \u2014 1732 Cuyuni Coffee & Cocoa). Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-P-75-1763-B",
+    "title": "Odeen Ishmael, The Guyana Story (p. 75 \u2014 1763 Berbice Uprising)",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=75",
+    "citation_text": "Odeen Ishmael, The Guyana Story (p. 75 \u2014 1763 Berbice Uprising). Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-P-76-1763-B",
+    "title": "Odeen Ishmael, The Guyana Story (p. 76 \u2014 1763 Berbice Uprising)",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=76",
+    "citation_text": "Odeen Ishmael, The Guyana Story (p. 76 \u2014 1763 Berbice Uprising). Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-P-76-LOUVER",
+    "title": "Odeen Ishmael, The Guyana Story (p. 76) & Louverture.ch Berbice Archive",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=76",
+    "citation_text": "Odeen Ishmael, The Guyana Story (p. 76) & Louverture.ch Berbice Archive. Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-PP-133",
+    "title": "Odeen Ishmael, The Guyana Story (pp. 133)",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=133",
+    "citation_text": "Odeen Ishmael, The Guyana Story (pp. 133). Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-PP-133-134",
+    "title": "Odeen Ishmael, The Guyana Story (pp. 133-134)",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=134",
+    "citation_text": "Odeen Ishmael, The Guyana Story (pp. 133-134). Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-PP-133-PETE",
+    "title": "Odeen Ishmael, The Guyana Story (pp. 133) & Peters (2025, ACLS)",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=133",
+    "citation_text": "Odeen Ishmael, The Guyana Story (pp. 133) & Peters (2025, ACLS). Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-PP-134",
+    "title": "Odeen Ishmael, The Guyana Story (pp. 134)",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=134",
+    "citation_text": "Odeen Ishmael, The Guyana Story (pp. 134). Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-PP-27-30-36",
+    "title": "Odeen Ishmael, The Guyana Story (pp. 27, 30, 36 \u2014 1669 Essequibo Sugar Shipments)",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=30",
+    "citation_text": "Odeen Ishmael, The Guyana Story (pp. 27, 30, 36 \u2014 1669 Essequibo Sugar Shipments). Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-PP-29-30-38",
+    "title": "Odeen Ishmael, The Guyana Story (pp. 29\u201330, 38 \u2014 1658 Pomeroon Settlement)",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=29",
+    "citation_text": "Odeen Ishmael, The Guyana Story (pp. 29\u201330, 38 \u2014 1658 Pomeroon Settlement). Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-PP-31-40-16",
+    "title": "Odeen Ishmael, The Guyana Story (pp. 31, 40 \u2014 1627 Berbice Colony)",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=31",
+    "citation_text": "Odeen Ishmael, The Guyana Story (pp. 31, 40 \u2014 1627 Berbice Colony). Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-PP-33-76-LO",
+    "title": "Odeen Ishmael, The Guyana Story (pp. 33, 76) & Louverture.ch Berbice Archive",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "https://louverture.ch/caricom-member-states/",
+    "citation_text": "Odeen Ishmael, The Guyana Story (pp. 33, 76) & Louverture.ch Berbice Archive. Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-PP-60-61-17",
+    "title": "Odeen Ishmael, The Guyana Story (pp. 60\u201361 \u2014 1746 Opening of Demerara)",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=60",
+    "citation_text": "Odeen Ishmael, The Guyana Story (pp. 60\u201361 \u2014 1746 Opening of Demerara). Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-PP-75-76-TH",
+    "title": "Odeen Ishmael, The Guyana Story (pp. 75\u201376) & Themes in African-Guyanese History",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=75",
+    "citation_text": "Odeen Ishmael, The Guyana Story (pp. 75\u201376) & Themes in African-Guyanese History. Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-ODEEN-ISHMAEL-THE-GUYANA-STORY-PP-76-77-17",
+    "title": "Odeen Ishmael, The Guyana Story (pp. 76\u201377 \u2014 1763 Berbice Uprising)",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=76",
+    "citation_text": "Odeen Ishmael, The Guyana Story (pp. 76\u201377 \u2014 1763 Berbice Uprising). Archived in The Guyana Story (Odeen Ishmael)."
   }
 ]

@@ -121,31 +121,49 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
           <input
             id="snapshot-year-slider"
             type="range"
-            min={1790}
-            max={1870}
+            min={1627}
+            max={1860}
             step={1}
             disabled={!filters.useSnapshotYear}
             value={filters.snapshotYear}
             onChange={(e) => onChangeFilters({ snapshotYear: Number(e.target.value) })}
-            aria-label="Snapshot year"
+            aria-label="Snapshot year (1627 to 1860)"
           />
           <span style={{ minWidth: "2.5rem", textAlign: "right" }}>
             {filters.useSnapshotYear ? filters.snapshotYear : "All"}
           </span>
-          <button
-            type="button"
-            className="year-quick-btn"
-            onClick={() => onChangeFilters({ useSnapshotYear: true, snapshotYear: 1834 })}
-          >
-            1834
-          </button>
+        </div>
+
+        <div className="era-jump-row" role="group" aria-label="Historical era quick jumps">
+          {[1627, 1763, 1823, 1834, 1839, 1848, 1860].map((yr) => (
+            <button
+              key={yr}
+              type="button"
+              id={`year-jump-${yr}`}
+              className={`year-quick-btn ${
+                filters.useSnapshotYear && filters.snapshotYear === yr ? "active" : ""
+              }`}
+              onClick={() => onChangeFilters({ useSnapshotYear: true, snapshotYear: yr })}
+            >
+              {yr}
+            </button>
+          ))}
+          {filters.useSnapshotYear && (
+            <button
+              type="button"
+              className="year-quick-btn"
+              onClick={() => onChangeFilters({ useSnapshotYear: false })}
+            >
+              All
+            </button>
+          )}
         </div>
 
         <input
           id="estate-search"
           className="search-input"
           type="search"
-          placeholder="Search name, alt name, or PCode (e.g. GY-DEM-E0...)"
+          placeholder="Search plantation, village, or PCode (e.g. Victoria, GY-DEM-E0...)"
           value={filters.search}
           onChange={(e) => onChangeFilters({ search: e.target.value })}
         />
@@ -182,11 +200,18 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
                   <div className="estate-sub">
                     {p.territory_pcode}
                     {p.district ? ` · ${p.district}` : ""}
+                    {p.village_name && p.village_name !== p.name ? ` · Village: ${p.village_name}` : ""}
                     {p.enslaved_count != null ? ` · ${p.enslaved_count} enslaved` : ""}
                   </div>
                 </div>
                 <div className="estate-right-col">
-                  <span className="mini-pill">{ESTATE_TYPE_META[p.estate_type].label}</span>
+                  {p.is_village_movement ? (
+                    <span className="mini-pill village-pill">
+                      {p.village_purchase_year ? `Village ${p.village_purchase_year}` : "Free Village"}
+                    </span>
+                  ) : (
+                    <span className="mini-pill">{ESTATE_TYPE_META[p.estate_type].label}</span>
+                  )}
                   {p.has_polygon ? (
                     <span className="mini-pill has-poly">Footprint</span>
                   ) : p.geocode_confidence === "unlocated" ? (

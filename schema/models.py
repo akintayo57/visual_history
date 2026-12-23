@@ -117,6 +117,15 @@ class EstatePointProperties(BaseModel):
     district: Optional[str] = None
     enslaved_count_notes: Optional[str] = None
     has_polygon: bool = False
+    # Village Movement (1839-1860) linked fields
+    is_village_movement: bool = False
+    village_pcode: Optional[str] = None
+    village_name: Optional[str] = None
+    village_purchase_type: Optional[str] = None
+    village_purchase_year: Optional[int] = Field(default=None, ge=1834, le=1865)
+    village_purchase_price: Optional[str] = None
+    village_purchaser_count: Optional[int] = Field(default=None, ge=1)
+    village_acreage: Optional[float] = Field(default=None, gt=0)
 
     @field_validator("valid_to")
     @classmethod
