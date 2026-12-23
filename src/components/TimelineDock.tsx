@@ -173,6 +173,24 @@ export const TimelineDock: React.FC<TimelineDockProps> = ({
             </button>
           ))}
         </div>
+
+        <select
+          id="mobile-corridor-select"
+          className="corridor-select"
+          aria-label="Focus pilot corridor"
+          value={activeCorridor}
+          onChange={(e) => {
+            setIsPlaying(false);
+            const found = PILOT_CORRIDORS.find((c) => c.key === e.target.value);
+            if (found) onSelectCorridor(found);
+          }}
+        >
+          {PILOT_CORRIDORS.map((c) => (
+            <option key={c.key} value={c.key}>
+              {c.shortLabel}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="timeline-rail-row">

@@ -64,6 +64,7 @@ export default function App() {
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [activeCorridor, setActiveCorridor] = useState<CorridorKey>("all");
   const [selectedPcode, setSelectedPcode] = useState<string | null>(initial.pcode);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState<boolean>(Boolean(initial.pcode));
   const [loading, setLoading] = useState(true);
 
   const [territories, setTerritories] = useState<FeatureCollection<TerritoryFeature> | null>(null);
@@ -257,6 +258,7 @@ export default function App() {
     (estate: EstatePointFeature) => {
       const pcode = estate.properties.estate_pcode;
       setSelectedPcode(pcode);
+      setMobileSheetOpen(true);
       mapRef.current?.flyToEstate(estate, activeFootprintsByEstate.get(pcode) ?? null);
     },
     [activeFootprintsByEstate]
@@ -271,13 +273,17 @@ export default function App() {
   );
 
   const handleInspectWard = useCallback((ward: MunicipalWardFeature) => {
+    setMobileSheetOpen(false);
     mapRef.current?.focusWard(ward);
   }, []);
 
   const handleInspectWardById = useCallback(
     (wardId: string) => {
       const w = wardsById.get(wardId);
-      if (w) mapRef.current?.focusWard(w);
+      if (w) {
+        setMobileSheetOpen(false);
+        mapRef.current?.focusWard(w);
+      }
     },
     [wardsById]
   );
@@ -305,6 +311,7 @@ export default function App() {
   const handleSelectCorridor = useCallback(
     (corridor: CorridorPreset) => {
       setActiveCorridor(corridor.key);
+      setMobileSheetOpen(false);
       if (corridor.key === "all") {
         mapRef.current?.fitToFeatures(estates, territories?.features ?? []);
         return;
@@ -323,6 +330,7 @@ export default function App() {
   const handleResetView = useCallback(() => {
     setSelectedPcode(null);
     setActiveCorridor("all");
+    setMobileSheetOpen(false);
     setFilters(DEFAULT_FILTERS);
     mapRef.current?.fitToFeatures(estates, territories?.features ?? []);
   }, [estates, territories]);
@@ -330,6 +338,7 @@ export default function App() {
   const handleDatasetChange = useCallback((next: DatasetKey) => {
     setSelectedPcode(null);
     setActiveCorridor("all");
+    setMobileSheetOpen(false);
     setFilters(DEFAULT_FILTERS);
     setDataset(next);
   }, []);
@@ -345,7 +354,33 @@ export default function App() {
       />
 
       <div className="workspace">
-        <aside className="sidebar" aria-label="Plantation registry filters and details">
+        {mobileSheetOpen && (
+          <div
+            className="mobile-sheet-backdrop"
+            aria-hidden="true"
+            onClick={() => setMobileSheetOpen(false)}
+          />
+        )}
+
+        <aside
+          className={`sidebar ${mobileSheetOpen ? "mobile-open" : ""}`}
+          aria-label="Plantation registry filters and details"
+        >
+          <div className="mobile-sheet-handle-bar">
+            <span className="mobile-sheet-grab" aria-hidden="true" />
+            <span className="mobile-sheet-title">
+              {selectedEstate ? selectedEstate.properties.name : `Estates (${filteredEstates.length.toLocaleString()})`}
+            </span>
+            <button
+              type="button"
+              id="mobile-sheet-close"
+              className="mobile-sheet-close-btn"
+              onClick={() => setMobileSheetOpen(false)}
+            >
+              Show Map ✕
+            </button>
+          </div>
+
           {selectedEstate ? (
             <EstateDetailDrawer
               estate={selectedEstate}
@@ -357,9 +392,15 @@ export default function App() {
               lineageEvents={eventsByPcode.get(selectedEstate.properties.estate_pcode) ?? []}
               useTimeline={filters.useSnapshotYear}
               activeYear={filters.snapshotYear}
-              onJumpToYear={(yr) => handleSetTimeline(true, yr)}
+              onJumpToYear={(yr) => {
+                handleSetTimeline(true, yr);
+                setMobileSheetOpen(false);
+              }}
               onClose={() => setSelectedPcode(null)}
-              onZoomToEstate={() => mapRef.current?.flyToEstate(selectedEstate, selectedFootprint)}
+              onZoomToEstate={() => {
+                setMobileSheetOpen(false);
+                mapRef.current?.flyToEstate(selectedEstate, selectedFootprint);
+              }}
               onSelectEstateByPcode={handleSelectEstateByPcode}
               onInspectWard={handleInspectWard}
               onInspectWardById={handleInspectWardById}
@@ -394,6 +435,7 @@ export default function App() {
         <PlantationMap
           ref={mapRef}
           dataset={dataset}
+          onDatasetChange={handleDatasetChange}
           theme={theme}
           basemap={basemap}
           onBasemapChange={setBasemap}
@@ -410,6 +452,9 @@ export default function App() {
           lineageEvents={lineageEvents}
           eventsByPcode={eventsByPcode}
           selectedPcode={selectedPcode}
+          mobileSheetOpen={mobileSheetOpen}
+          onOpenMobileSheet={() => setMobileSheetOpen(true)}
+          onClearSelection={() => setSelectedPcode(null)}
           useSnapshotYear={filters.useSnapshotYear}
           snapshotYear={filters.snapshotYear}
           activeCorridor={activeCorridor}

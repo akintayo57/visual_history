@@ -42,6 +42,7 @@ export interface PlantationMapHandle {
 
 interface PlantationMapProps {
   dataset: DatasetKey;
+  onDatasetChange: (next: DatasetKey) => void;
   theme: ThemeMode;
   basemap: BasemapMode;
   onBasemapChange: (mode: BasemapMode) => void;
@@ -58,6 +59,9 @@ interface PlantationMapProps {
   lineageEvents: LineageEvent[];
   eventsByPcode: Map<string, LineageEvent[]>;
   selectedPcode: string | null;
+  mobileSheetOpen: boolean;
+  onOpenMobileSheet: () => void;
+  onClearSelection: () => void;
   useSnapshotYear: boolean;
   snapshotYear: number;
   activeCorridor: CorridorKey;
@@ -309,6 +313,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
   (
     {
       dataset,
+      onDatasetChange,
       theme,
       basemap,
       onBasemapChange,
@@ -325,6 +330,9 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       lineageEvents,
       eventsByPcode,
       selectedPcode,
+      mobileSheetOpen,
+      onOpenMobileSheet,
+      onClearSelection,
       useSnapshotYear,
       snapshotYear,
       activeCorridor,
@@ -342,6 +350,13 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
     const [styleReadyVersion, setStyleReadyVersion] = useState(0);
     const [zoomLevel, setZoomLevel] = useState(6.6);
     const [cursorCoords, setCursorCoords] = useState("6.801° N, 58.155° W");
+    const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
+
+    useEffect(() => {
+      if (mobileSheetOpen) {
+        setMobileControlsOpen(false);
+      }
+    }, [mobileSheetOpen]);
 
     // Independent layer visibility toggles (Notable Plantations is default on Guyana)
     const [showPlantations, setShowPlantations] = useState(dataset !== "guyana");
@@ -591,6 +606,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
     // Initialize MapLibre instance
     useEffect(() => {
       if (!containerRef.current || mapRef.current) return;
+      const isMobileViewport = window.innerWidth <= 960;
       const map = new maplibregl.Map({
         container: containerRef.current,
         style: buildBasemapStyle(basemap, theme),
@@ -598,10 +614,24 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
         zoom: 6.6,
         minZoom: 4,
         maxZoom: 16,
+        attributionControl: false,
       });
 
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
       map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-right");
+      map.addControl(
+        new maplibregl.AttributionControl({ compact: isMobileViewport }),
+        "bottom-right"
+      );
+      if (isMobileViewport) {
+        const collapseAttrib = () => {
+          const attribEl = containerRef.current?.querySelector(".maplibregl-ctrl-attrib");
+          attribEl?.classList.remove("maplibregl-compact-show");
+          attribEl?.removeAttribute("open");
+        };
+        collapseAttrib();
+        map.on("load", collapseAttrib);
+      }
 
       const popup = new maplibregl.Popup({
         closeButton: false,
@@ -2036,11 +2066,85 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
     const showTownJumpStrip =
       dataset === "guyana" && (showTowns || showWards) && municipalities.length > 0;
 
+    const selectedEstateSummary = selectedPcode ? estatesByPcode.get(selectedPcode) ?? null : null;
+    const selectedPeekName = selectedEstateSummary
+      ? useSnapshotYear
+        ? resolveEstateAtYear(selectedEstateSummary, snapshotYear, eventsByPcode).displayName
+        : selectedEstateSummary.properties.name
+      : null;
+
     return (
       <main className="map-stage" aria-label="Interactive plantation map">
         <div ref={containerRef} className="map-canvas" />
 
-        <div className="map-controls-stack">
+        <div className="mobile-map-fab-row" role="group" aria-label="Mobile map controls">
+          <button
+            type="button"
+            id="mobile-layers-btn"
+            className={`mobile-fab-btn ${mobileControlsOpen ? "active" : ""}`}
+            aria-expanded={mobileControlsOpen}
+            aria-controls="map-controls-stack"
+            onClick={() => setMobileControlsOpen((v) => !v)}
+          >
+            {mobileControlsOpen ? "Close ✕" : `Layers (${activeLayerNames.length})`}
+          </button>
+          <button
+            type="button"
+            id="mobile-browse-btn"
+            className="mobile-fab-btn primary"
+            onClick={() => {
+              setMobileControlsOpen(false);
+              onOpenMobileSheet();
+            }}
+          >
+            {selectedEstateSummary
+              ? "Details"
+              : `Estates (${filteredEstates.length.toLocaleString()})`}
+          </button>
+        </div>
+
+        <div
+          id="map-controls-stack"
+          className={`map-controls-stack ${mobileControlsOpen ? "mobile-open" : ""}`}
+        >
+          <div className="mobile-controls-header">
+            <div className="mobile-dataset-row" role="group" aria-label="Dataset switch">
+              <span className="bar-label">Dataset:</span>
+              <div className="seg-group">
+                <button
+                  type="button"
+                  id="mobile-dataset-guyana"
+                  className={`seg-btn ${dataset === "guyana" ? "active" : ""}`}
+                  onClick={() => {
+                    onDatasetChange("guyana");
+                    setMobileControlsOpen(false);
+                  }}
+                >
+                  British Guiana
+                </button>
+                <button
+                  type="button"
+                  id="mobile-dataset-sample"
+                  className={`seg-btn ${dataset === "sample" ? "active" : ""}`}
+                  onClick={() => {
+                    onDatasetChange("sample");
+                    setMobileControlsOpen(false);
+                  }}
+                >
+                  Spec Seed
+                </button>
+              </div>
+            </div>
+            <button
+              type="button"
+              id="mobile-controls-done"
+              className="tool-btn"
+              onClick={() => setMobileControlsOpen(false)}
+            >
+              Done
+            </button>
+          </div>
+
           <div className="map-toolbar" role="toolbar" aria-label="Map styling controls">
             <div className="seg-group" role="group" aria-label="Point color encoding">
               <button
@@ -2080,7 +2184,15 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
               </button>
             </div>
 
-            <button type="button" id="reset-view" className="tool-btn" onClick={onResetView}>
+            <button
+              type="button"
+              id="reset-view"
+              className="tool-btn"
+              onClick={() => {
+                setMobileControlsOpen(false);
+                onResetView();
+              }}
+            >
               Reset View
             </button>
           </div>
@@ -2171,7 +2283,10 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
                     type="button"
                     id={`town-jump-${m.properties.id}`}
                     className={`town-chip ${activeTownId === m.properties.id ? "active" : ""}`}
-                    onClick={() => jumpToTown(m)}
+                    onClick={() => {
+                      setMobileControlsOpen(false);
+                      jumpToTown(m);
+                    }}
                     title={`Zoom to ${m.properties.name} (${cnt} ${cnt === 1 ? "township boundary" : "wards / districts"})`}
                   >
                     {m.properties.name} ({cnt})
@@ -2267,6 +2382,32 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
         )}
 
         <div className="map-bottom-bar">
+          {selectedEstateSummary && selectedPeekName && !mobileSheetOpen && (
+            <div className="mobile-selected-pill" id="mobile-selected-pill">
+              <button
+                type="button"
+                id="mobile-selected-open"
+                className="mobile-selected-open"
+                onClick={onOpenMobileSheet}
+              >
+                <span className="mobile-selected-name">
+                  {selectedPeekName}
+                  {useSnapshotYear ? ` (${snapshotYear})` : ""}
+                </span>
+                <span className="mobile-selected-cta">Details ▲</span>
+              </button>
+              <button
+                type="button"
+                id="mobile-selected-clear"
+                className="mobile-selected-clear"
+                aria-label="Clear selected estate"
+                onClick={onClearSelection}
+              >
+                ×
+              </button>
+            </div>
+          )}
+
           {dataset === "guyana" && (
             <TimelineDock
               useTimeline={useSnapshotYear}

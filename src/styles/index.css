@@ -1247,34 +1247,6 @@ a:focus-visible {
   box-shadow: var(--shadow-md) !important;
 }
 
-@media (max-width: 960px) {
-  .atlas-shell {
-    height: auto;
-    min-height: 100svh;
-    overflow: visible;
-  }
-  .atlas-header {
-    height: auto;
-    flex-wrap: wrap;
-    padding: 0.65rem 0.9rem;
-  }
-  .header-metrics {
-    display: none;
-  }
-  .workspace {
-    display: flex;
-    flex-direction: column-reverse;
-  }
-  .map-stage {
-    height: 56svh;
-    min-height: 380px;
-  }
-  .sidebar {
-    border-right: none;
-    border-top: 1px solid var(--rule);
-  }
-}
-
 /* 10-Year Historical Timeline Dock & Lineage Tree */
 .timeline-dock {
   pointer-events: auto;
@@ -1706,8 +1678,446 @@ a:focus-visible {
   border-top-width: 2.5px;
 }
 
+/* Mobile-only elements (hidden on desktop > 960px) */
+.mobile-sheet-backdrop,
+.mobile-sheet-handle-bar,
+.mobile-map-fab-row,
+.mobile-controls-header,
+.mobile-selected-pill,
+.corridor-select {
+  display: none;
+}
+
 @media (max-width: 960px) {
+  :root {
+    --header-h: 48px;
+  }
+
+  .atlas-shell {
+    height: 100svh;
+    min-height: 100svh;
+    overflow: hidden;
+  }
+
+  /* Compact single-row mobile header */
+  .atlas-header {
+    height: 48px;
+    padding: 0 0.7rem;
+    gap: 0.5rem;
+    flex-wrap: nowrap;
+  }
+
+  .brand-emblem {
+    width: 20px;
+    height: 20px;
+  }
+
+  .brand-title {
+    font-size: 1.15rem;
+    white-space: nowrap;
+  }
+
+  .brand-sub,
+  .header-center,
+  .header-metrics {
+    display: none;
+  }
+
+  .theme-toggle {
+    padding: 0.3rem 0.55rem;
+    font-size: 0.65rem;
+  }
+
+  /* Full-viewport map stage */
+  .workspace {
+    position: relative;
+    display: block;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .map-stage {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+  }
+
+  /* Slide-up Mobile Bottom Sheet for FilterSidebar & EstateDetailDrawer */
+  .mobile-sheet-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(18, 16, 14, 0.38);
+    backdrop-filter: blur(2px);
+    z-index: 35;
+  }
+
+  .sidebar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 78svh;
+    max-height: calc(100svh - 48px);
+    border-right: none;
+    border-top: 1px solid var(--rule-strong);
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.24);
+    z-index: 40;
+    transform: translateY(105%);
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+  }
+
+  .sidebar.mobile-open {
+    transform: translateY(0);
+  }
+
+  .mobile-sheet-handle-bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.55rem 0.75rem 0.48rem;
+    border-bottom: 1px solid var(--rule);
+    background: var(--bg-elevated);
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .mobile-sheet-grab {
+    position: absolute;
+    top: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--rule-strong);
+  }
+
+  .mobile-sheet-title {
+    grid-column: 1 / 3;
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+    font-weight: 600;
+    color: var(--ink-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-top: 0.22rem;
+  }
+
+  .mobile-sheet-close-btn {
+    grid-column: 3;
+    justify-self: end;
+    appearance: none;
+    border: 1px solid var(--rule-strong);
+    background: var(--bg-surface);
+    color: var(--ink-primary);
+    border-radius: 999px;
+    padding: 0.28rem 0.62rem;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    margin-top: 0.2rem;
+    white-space: nowrap;
+  }
+
+  /* Top-right 2-pill mobile action bar */
+  .mobile-map-fab-row {
+    display: flex;
+    align-items: center;
+    gap: 0.36rem;
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    z-index: 22;
+  }
+
+  .mobile-fab-btn {
+    appearance: none;
+    border: 1px solid var(--rule-strong);
+    background: var(--overlay-bg);
+    color: var(--ink-primary);
+    border-radius: 999px;
+    padding: 0.44rem 0.78rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    box-shadow: var(--shadow-md);
+    backdrop-filter: blur(10px);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .mobile-fab-btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: hsl(40 40% 97%);
+  }
+
+  .mobile-fab-btn.active {
+    background: var(--ink-primary);
+    border-color: var(--ink-primary);
+    color: var(--bg-elevated);
+  }
+
+  /* Collapsible Layers & Map Controls Popover */
+  .map-controls-stack {
+    display: none;
+  }
+
+  .map-controls-stack.mobile-open {
+    display: flex;
+    position: absolute;
+    top: 3.2rem;
+    left: 0.6rem;
+    right: 0.6rem;
+    max-width: none;
+    max-height: 60svh;
+    overflow-y: auto;
+    z-index: 25;
+    padding: 0.62rem;
+    gap: 0.5rem;
+    align-items: stretch;
+    background: var(--overlay-bg);
+    border: 1px solid var(--rule-strong);
+    border-radius: 8px;
+    box-shadow: var(--shadow-md);
+    backdrop-filter: blur(12px);
+    pointer-events: auto;
+  }
+
+  .map-controls-stack.mobile-open .mobile-controls-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .mobile-dataset-row {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+  }
+
+  .map-controls-stack.mobile-open .map-toolbar {
+    justify-content: flex-start;
+    gap: 0.35rem;
+  }
+
+  .map-controls-stack.mobile-open .layer-toggle-bar,
+  .map-controls-stack.mobile-open .town-jump-bar {
+    justify-content: flex-start;
+    max-width: none;
+    background: var(--bg-surface);
+    box-shadow: none;
+    padding: 0.42rem 0.5rem;
+  }
+
+  .map-controls-stack.mobile-open .seg-btn,
+  .map-controls-stack.mobile-open .tool-btn {
+    padding: 0.36rem 0.52rem;
+    font-size: 0.64rem;
+  }
+
+  .map-controls-stack.mobile-open .layer-pill {
+    padding: 0.28rem 0.52rem;
+    font-size: 0.64rem;
+  }
+
+  /* Ward Inspector card on mobile */
+  .ward-inspector-card {
+    top: 3.2rem;
+    left: 0.6rem;
+    right: 0.6rem;
+    width: auto;
+    max-height: 44svh;
+    overflow-y: auto;
+    z-index: 18;
+  }
+
+  /* Bottom bar: Peek Pill + Compact TimelineDock only (hide legend & status strip) */
+  .map-bottom-bar {
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    max-width: none;
+    gap: 0.34rem;
+    align-items: stretch;
+  }
+
+  .map-legend,
+  .status-strip {
+    display: none;
+  }
+
+  /* Floating Selected Estate Peek Pill */
+  .mobile-selected-pill {
+    pointer-events: auto;
+    display: flex;
+    align-items: stretch;
+    background: var(--overlay-bg);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    box-shadow: var(--shadow-md);
+    backdrop-filter: blur(10px);
+    overflow: hidden;
+    align-self: center;
+    max-width: 100%;
+  }
+
+  .mobile-selected-open {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--ink-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.48rem;
+    padding: 0.36rem 0.72rem;
+    cursor: pointer;
+    min-width: 0;
+  }
+
+  .mobile-selected-name {
+    font-family: var(--font-display);
+    font-size: 0.94rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 58vw;
+  }
+
+  .mobile-selected-cta {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .mobile-selected-clear {
+    appearance: none;
+    border: none;
+    border-left: 1px solid var(--rule);
+    background: transparent;
+    color: var(--ink-muted);
+    padding: 0 0.62rem;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  /* Compact Mobile TimelineDock */
   .timeline-dock {
-    width: calc(100vw - 1.5rem);
+    width: 100%;
+    padding: 0.42rem 0.56rem;
+    gap: 0.28rem;
+    border-radius: 8px;
+  }
+
+  .timeline-top-row {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.3rem 0.4rem;
+  }
+
+  .timeline-year-badge {
+    order: 1;
+    font-size: 1.04rem;
+    padding: 0;
+    white-space: nowrap;
+  }
+
+  .corridor-strip {
+    display: none;
+  }
+
+  .corridor-select {
+    order: 2;
+    display: inline-block;
+    appearance: auto;
+    border: 1px solid var(--rule-strong);
+    background: var(--bg-elevated);
+    color: var(--ink-primary);
+    border-radius: 4px;
+    padding: 0.22rem 0.36rem;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    max-width: 155px;
+    flex-shrink: 0;
+  }
+
+  .timeline-transport {
+    order: 3;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.24rem;
+  }
+
+  .timeline-play-btn {
+    padding: 0.28rem 0.54rem;
+    font-size: 0.64rem;
+  }
+
+  .timeline-step-btn {
+    padding: 0.26rem 0.42rem;
+    font-size: 0.62rem;
+  }
+
+  .timeline-ticks {
+    gap: 0;
+  }
+
+  .tick-btn {
+    font-size: 0.56rem;
+    padding: 0.04rem 0.1rem;
+  }
+
+  .timeline-event-ticker {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-top: 0.22rem;
+    gap: 0.24rem;
+  }
+
+  .timeline-event-ticker::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ticker-kicker,
+  .ticker-chip {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* Keep MapLibre controls clear of the bottom TimelineDock */
+  .maplibregl-ctrl-scale {
+    display: none !important;
+  }
+
+  .maplibregl-ctrl-bottom-right {
+    top: 4.9rem;
+    bottom: auto !important;
+    left: 0;
+    right: auto !important;
   }
 }
