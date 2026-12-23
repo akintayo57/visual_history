@@ -1,15 +1,16 @@
 {
   "dataset_name": "guyana",
   "era_label": "1834 Emancipation Snapshot",
-  "built_at_utc": "2026-12-23T18:25:55Z",
+  "built_at_utc": "2026-12-23T19:49:05Z",
   "crs": "EPSG:4326",
   "total_territories": 4,
   "total_estates": 1394,
   "located_estates": 916,
   "unlocated_estates": 478,
-  "total_polygons": 595,
+  "total_polygons": 600,
   "polygon_coverage_pct": 42.7,
-  "total_sources": 41,
+  "total_sources": 47,
+  "total_lineage_events": 47,
   "territories": [
     {
       "territory_pcode": "GY-ESS",

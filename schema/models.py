@@ -46,6 +46,33 @@ class BoundaryConfidence(str, Enum):
     approximate_buffer = "approximate_buffer"
 
 
+class ReconstructionMethod(str, Enum):
+    surveyed_georef = "surveyed_georef"
+    reconstructed_amalgamation = "reconstructed_amalgamation"
+    reconstructed_split = "reconstructed_split"
+    approximate_buffer = "approximate_buffer"
+
+
+class LineageEventType(str, Enum):
+    founded = "founded"
+    renamed = "renamed"
+    merged = "merged"
+    split = "split"
+    village_purchase = "village_purchase"
+    frontland_split = "frontland_split"
+    municipal_absorption = "municipal_absorption"
+    abandoned = "abandoned"
+    nationalized = "nationalized"
+
+
+class TemporalState(str, Enum):
+    plantation = "plantation"
+    amalgamated_estate = "amalgamated_estate"
+    free_village = "free_village"
+    municipal_ward = "municipal_ward"
+    abandoned = "abandoned"
+
+
 class PointGeometry(BaseModel):
     type: Literal["Point"] = "Point"
     coordinates: tuple[float, float] = Field(
@@ -143,15 +170,21 @@ class EstatePointFeature(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Layer C: Plantations — Boundary Footprint Layer
+# Layer C: Plantations — Boundary Footprint Layer (supports time-sliced & reconstructed footprints)
 # ---------------------------------------------------------------------------
 class EstatePolygonProperties(BaseModel):
-    footprint_id: str = Field(..., pattern=r"^POLY-[A-Z]{2}-[A-Z0-9]{2,5}-E\d{4}-\d{4}$")
+    footprint_id: str = Field(
+        ..., pattern=r"^POLY-[A-Z]{2}-[A-Z0-9]{2,5}-E\d{4}-\d{4}(?:-[A-Z0-9]+)?$"
+    )
     estate_pcode: str = Field(..., pattern=r"^[A-Z]{2}-[A-Z0-9]{2,5}-E\d{4}$")
     area_hectares: float = Field(..., gt=0)
     boundary_confidence: BoundaryConfidence
     source_map: str = Field(..., min_length=1)
     valid_year: Optional[int] = Field(default=None, ge=1500, le=2026)
+    valid_from_year: Optional[int] = Field(default=None, ge=1500, le=2026)
+    valid_to_year: Optional[int] = Field(default=None, ge=1500, le=2026)
+    reconstruction_method: ReconstructionMethod = ReconstructionMethod.surveyed_georef
+    constituent_pcodes: list[str] = Field(default_factory=list)
 
 
 class EstatePolygonFeature(BaseModel):
@@ -169,6 +202,22 @@ class ArchivalSource(BaseModel):
     repository: str = Field(..., min_length=1)
     url: Optional[str] = None
     citation_text: str = Field(..., min_length=1)
+
+
+# ---------------------------------------------------------------------------
+# Layer E: Temporal Lineage & Transformation Events (Splits, Mergers, Renames, Wards)
+# ---------------------------------------------------------------------------
+class LineageEvent(BaseModel):
+    event_id: str = Field(..., pattern=r"^EVT-[A-Z0-9-]+$")
+    corridor: str = Field(..., min_length=1)
+    event_year: int = Field(..., ge=1500, le=2026)
+    event_type: LineageEventType
+    source_pcodes: list[str] = Field(default_factory=list)
+    target_pcodes: list[str] = Field(default_factory=list)
+    label_after: str = Field(..., min_length=1)
+    state_after: TemporalState
+    note: str = Field(..., min_length=1)
+    source_ids: list[str] = Field(..., min_length=1)
 
 
 # ---------------------------------------------------------------------------
@@ -196,6 +245,7 @@ class RegistryManifest(BaseModel):
     total_polygons: int
     polygon_coverage_pct: float
     total_sources: int
+    total_lineage_events: int = 0
     territories: list[TerritorySummary]
 
 
@@ -206,6 +256,7 @@ def export_json_schemas(out_dir: Path) -> None:
         "estate_point.schema.json": EstatePointFeature.model_json_schema(),
         "estate_polygon.schema.json": EstatePolygonFeature.model_json_schema(),
         "source.schema.json": ArchivalSource.model_json_schema(),
+        "lineage_event.schema.json": LineageEvent.model_json_schema(),
         "manifest.schema.json": RegistryManifest.model_json_schema(),
     }
     for fname, schema_dict in schemas.items():

@@ -1,0 +1,950 @@
+[
+  {
+    "event_id": "EVT-BER-1627-FORT-NASSAU",
+    "corridor": "berbice_canje",
+    "event_year": 1627,
+    "event_type": "founded",
+    "source_pcodes": [
+      "GY-BER-E0433"
+    ],
+    "target_pcodes": [
+      "GY-BER-E0433"
+    ],
+    "label_after": "Fort Nassau / Van Pere Plantations",
+    "state_after": "plantation",
+    "note": "Abraham van Pere establishes Berbice colony and earliest documented Dutch slave plantations along the Berbice River (~88 km upriver).",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-LOUVERTURE-CH-BERBICE-1733-1764-DUTCH-SWIS"
+    ]
+  },
+  {
+    "event_id": "EVT-BER-1722-DAGERAAD",
+    "corridor": "berbice_canje",
+    "event_year": 1722,
+    "event_type": "founded",
+    "source_pcodes": [
+      "GY-BER-E0097"
+    ],
+    "target_pcodes": [
+      "GY-BER-E0097"
+    ],
+    "label_after": "Pln. De Dageraad",
+    "state_after": "plantation",
+    "note": "Society of Berbice expands upriver sugar estates at De Dageraad on the Berbice River.",
+    "source_ids": [
+      "SRC-LOUVERTURE-CH-BERBICE-1733-1764-DUTCH-SWIS"
+    ]
+  },
+  {
+    "event_id": "EVT-BER-1763-UPRISING",
+    "corridor": "berbice_canje",
+    "event_year": 1763,
+    "event_type": "abandoned",
+    "source_pcodes": [
+      "GY-BER-E0433",
+      "GY-BER-E0259",
+      "GY-BER-E0455",
+      "GY-BER-E0444",
+      "GY-BER-E0192"
+    ],
+    "target_pcodes": [
+      "GY-BER-E0433"
+    ],
+    "label_after": "Fort Nassau (Burned & Abandoned)",
+    "state_after": "abandoned",
+    "note": "1763 Berbice Uprising begins at Magdalenenburg and spreads across Lilienburg, Peereboom, Hollandia en Zeelandia, and De Dageraad; Dutch burn Fort Nassau in retreat.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-LOUVERTURE-CH-BERBICE-1733-1764-DUTCH-SWIS"
+    ]
+  },
+  {
+    "event_id": "EVT-WCD-1780-UITVLUGT-FOUNDED",
+    "corridor": "west_coast_demerara",
+    "event_year": 1780,
+    "event_type": "founded",
+    "source_pcodes": [
+      "GY-DEM-E0463"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0463"
+    ],
+    "label_after": "Groot & Kleine Uitvlugt (Uytvlugt)",
+    "state_after": "plantation",
+    "note": "Paired Dutch coastal lots Groot Uitvlugt and Kleine Uitvlugt laid out on West Coast Demerara.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL"
+    ]
+  },
+  {
+    "event_id": "EVT-BER-1790-NEW-AMSTERDAM",
+    "corridor": "berbice_canje",
+    "event_year": 1790,
+    "event_type": "municipal_absorption",
+    "source_pcodes": [
+      "GY-BER-E0433"
+    ],
+    "target_pcodes": [
+      "GY-WARD-NEW_AMSTERDAM-012",
+      "GY-WARD-NEW_AMSTERDAM-007",
+      "GY-WARD-NEW_AMSTERDAM-009",
+      "GY-WARD-NEW_AMSTERDAM-011"
+    ],
+    "label_after": "New Amsterdam (Winkel, Smythfield, Stanleytown, Vryman's Erven)",
+    "state_after": "municipal_ward",
+    "note": "Colonial capital relocates downriver from ruined Fort Nassau to the Canje\u2013Berbice confluence, laying out New Amsterdam.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-GUYANA-BUREAU-OF-STATISTICS-GECOM-MUNICIPA"
+    ]
+  },
+  {
+    "event_id": "EVT-WCD-1803-UITVLUGT-CONSOLIDATED",
+    "corridor": "west_coast_demerara",
+    "event_year": 1803,
+    "event_type": "renamed",
+    "source_pcodes": [
+      "GY-DEM-E0463"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0463"
+    ],
+    "label_after": "Pln. Uitvlugt",
+    "state_after": "plantation",
+    "note": "Paired Groot & Kleine Uitvlugt consolidated as Pln. Uitvlugt under British rule; 447 enslaved people recorded in the 1813/1815 Demerary Royal Gazette return.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL"
+    ]
+  },
+  {
+    "event_id": "EVT-GT-1830-VLISSINGEN-WARDS",
+    "corridor": "georgetown",
+    "event_year": 1830,
+    "event_type": "municipal_absorption",
+    "source_pcodes": [
+      "GY-DEM-E0483"
+    ],
+    "target_pcodes": [
+      "GY-WARD-GEORGETOWN-052",
+      "GY-WARD-GEORGETOWN-023",
+      "GY-WARD-GEORGETOWN-002",
+      "GY-WARD-GEORGETOWN-044"
+    ],
+    "label_after": "Georgetown Central Wards (Stabroek, Lacytown, Albertown, Queenstown)",
+    "state_after": "municipal_ward",
+    "note": "Former Pln. Vlissingen is laid out into central Georgetown wards (Stabroek, Lacytown, Albertown, Queenstown) after French Longchamps (1782) and Dutch Stabroek (1784).",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-GUYANA-BUREAU-OF-STATISTICS-GECOM-MUNICIPA"
+    ]
+  },
+  {
+    "event_id": "EVT-BER-1839-LICHFIELD",
+    "corridor": "berbice_canje",
+    "event_year": 1839,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-BER-E0245"
+    ],
+    "target_pcodes": [
+      "GY-BER-E0245"
+    ],
+    "label_after": "Lichfield (Free Village)",
+    "state_after": "free_village",
+    "note": "Cudjoe McPherson purchases Pln. Lichfield (West Coast Berbice) for $3,000 and subdivides it into 12 freehold shares.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-ECD-1839-VICTORIA",
+    "corridor": "east_coast_demerara",
+    "event_year": 1839,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-DEM-E0338"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0338"
+    ],
+    "label_after": "Victoria (fmr. Pln. Northbrook)",
+    "state_after": "free_village",
+    "note": "83 freedpeople pool $10,000 (30,000 guilders) to buy Pln. Northbrook (500 acres), founding Victoria \u2014 Guyana's first communal free village.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-VM-1839-GY-BER-E0328",
+    "corridor": "berbice_canje",
+    "event_year": 1839,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-BER-E0328"
+    ],
+    "target_pcodes": [
+      "GY-BER-E0328"
+    ],
+    "label_after": "Providence (Berbice) (fmr. Providence)",
+    "state_after": "free_village",
+    "note": "Providence (Berbice) established from Pln. Providence.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-VM-1839-GY-BER-E0458",
+    "corridor": "berbice_canje",
+    "event_year": 1839,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-BER-E0458"
+    ],
+    "target_pcodes": [
+      "GY-BER-E0458"
+    ],
+    "label_after": "Golden Grove (West Berbice) (Free Village)",
+    "state_after": "free_village",
+    "note": "Golden Grove (West Berbice) established from Pln. Golden Grove (West Berbice).",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-VM-1839-GY-BER-E0459",
+    "corridor": "berbice_canje",
+    "event_year": 1839,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-BER-E0459"
+    ],
+    "target_pcodes": [
+      "GY-BER-E0459"
+    ],
+    "label_after": "St. John (Free Village)",
+    "state_after": "free_village",
+    "note": "St. John established from Pln. St. John.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-ECD-1840-BETERVERWAGTING",
+    "corridor": "east_coast_demerara",
+    "event_year": 1840,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-DEM-E0051"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0051"
+    ],
+    "label_after": "Beterverwagting (Free Village)",
+    "state_after": "free_village",
+    "note": "61 freedpeople purchase Pln. Beterverwagting (400 acres) for $22,000.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-ECD-1840-BUXTON",
+    "corridor": "east_coast_demerara",
+    "event_year": 1840,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-DEM-E0326"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0326"
+    ],
+    "label_after": "Buxton (fmr. Pln. New Orange Nassau)",
+    "state_after": "free_village",
+    "note": "128 freedpeople purchase Pln. New Orange Nassau (800 acres) for $50,000, naming the free village Buxton.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-ECD-1840-PLAISANCE",
+    "corridor": "east_coast_demerara",
+    "event_year": 1840,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-DEM-E0365"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0365"
+    ],
+    "label_after": "Plaisance (Free Village)",
+    "state_after": "free_village",
+    "note": "65 freedpeople purchase Pln. Plaisance (300 acres) for $39,000.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-GT-1840-WERK-EN-RUST-WARDS",
+    "corridor": "georgetown",
+    "event_year": 1840,
+    "event_type": "municipal_absorption",
+    "source_pcodes": [
+      "GY-DEM-E0498"
+    ],
+    "target_pcodes": [
+      "GY-WARD-GEORGETOWN-057",
+      "GY-WARD-GEORGETOWN-012",
+      "GY-WARD-GEORGETOWN-060",
+      "GY-WARD-GEORGETOWN-030"
+    ],
+    "label_after": "Werk-en-Rust, Charlestown, Wortmanville & Lodge",
+    "state_after": "municipal_ward",
+    "note": "Pln. Werk-en-Rust is subdivided and absorbed into southern Georgetown municipal wards.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-GUYANA-BUREAU-OF-STATISTICS-GECOM-MUNICIPA"
+    ]
+  },
+  {
+    "event_id": "EVT-VM-1840-GY-BER-E0460",
+    "corridor": "berbice_canje",
+    "event_year": 1840,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-BER-E0460"
+    ],
+    "target_pcodes": [
+      "GY-BER-E0460"
+    ],
+    "label_after": "Hopetown (West Berbice) (Free Village)",
+    "state_after": "free_village",
+    "note": "Hopetown (West Berbice) established from Pln. Hopetown (West Berbice).",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-VM-1840-GY-DEM-E0037",
+    "corridor": "east_coast_demerara",
+    "event_year": 1840,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-DEM-E0037"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0037"
+    ],
+    "label_after": "Beterverwagting (fmr. Beeter Verwagting)",
+    "state_after": "free_village",
+    "note": "Beterverwagting established from Pln. Beeter Verwagting by 61 freedpeople for $22,000.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-VM-1840-GY-DEM-E0117",
+    "corridor": "west_coast_demerara",
+    "event_year": 1840,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-DEM-E0117"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0117"
+    ],
+    "label_after": "Den Amstel (Free Village)",
+    "state_after": "free_village",
+    "note": "Den Amstel established from Pln. Den Amstel.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-VM-1840-GY-DEM-E0147",
+    "corridor": "general",
+    "event_year": 1840,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-DEM-E0147"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0147"
+    ],
+    "label_after": "Farm (Free Village)",
+    "state_after": "free_village",
+    "note": "Farm established from Pln. Farm.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-VM-1840-GY-DEM-E0161",
+    "corridor": "general",
+    "event_year": 1840,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-DEM-E0161"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0161"
+    ],
+    "label_after": "Garden of Eden (Free Village)",
+    "state_after": "free_village",
+    "note": "Garden of Eden established from Pln. Garden of Eden.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-VM-1840-GY-DEM-E0359",
+    "corridor": "general",
+    "event_year": 1840,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-DEM-E0359"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0359"
+    ],
+    "label_after": "Peter's Hall (Free Village)",
+    "state_after": "free_village",
+    "note": "Peter's Hall established from Pln. Peter's Hall.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-VM-1840-GY-ESS-E0011",
+    "corridor": "general",
+    "event_year": 1840,
+    "event_type": "frontland_split",
+    "source_pcodes": [
+      "GY-ESS-E0011"
+    ],
+    "target_pcodes": [
+      "GY-ESS-E0011"
+    ],
+    "label_after": "Williamstown (fmr. Aberdeen)",
+    "state_after": "free_village",
+    "note": "Williamstown established from Pln. Aberdeen for Frontland house lots.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-VM-1840-GY-ESS-E0068",
+    "corridor": "general",
+    "event_year": 1840,
+    "event_type": "frontland_split",
+    "source_pcodes": [
+      "GY-ESS-E0068"
+    ],
+    "target_pcodes": [
+      "GY-ESS-E0068"
+    ],
+    "label_after": "Queenstown (fmr. Dageraad & Mocca)",
+    "state_after": "free_village",
+    "note": "Queenstown established from Pln. Dageraad & Mocca for $100-$200 per lot (frontlands subdivided).",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-VM-1840-GY-ESS-E0293",
+    "corridor": "general",
+    "event_year": 1840,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-ESS-E0293"
+    ],
+    "target_pcodes": [
+      "GY-ESS-E0293"
+    ],
+    "label_after": "Bush Lot (Free Village)",
+    "state_after": "free_village",
+    "note": "Bush Lot established from Pln. Bush Lot.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-VM-1840-GY-ESS-E0294",
+    "corridor": "general",
+    "event_year": 1840,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-ESS-E0294"
+    ],
+    "target_pcodes": [
+      "GY-ESS-E0294"
+    ],
+    "label_after": "Danielstown (Free Village)",
+    "state_after": "free_village",
+    "note": "Danielstown established from Pln. Danielstown.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-WCD-1840-UITVLUGT-FRONTLAND",
+    "corridor": "west_coast_demerara",
+    "event_year": 1840,
+    "event_type": "frontland_split",
+    "source_pcodes": [
+      "GY-DEM-E0463"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0463"
+    ],
+    "label_after": "Pln. Uitvlugt & Uitvlugt Front Village",
+    "state_after": "plantation",
+    "note": "Post-Emancipation residential settlement emerges on Uitvlugt coastal frontlands/pasture while backlands remain an active sugar plantation.",
+    "source_ids": [
+      "SRC-GBGGS-1860-PLANTATIONS-AND-NEGRO-VILLAGES-",
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL"
+    ]
+  },
+  {
+    "event_id": "EVT-ECD-1841-FRIENDSHIP",
+    "corridor": "east_coast_demerara",
+    "event_year": 1841,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-DEM-E0160"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0160"
+    ],
+    "label_after": "Friendship (Free Village)",
+    "state_after": "free_village",
+    "note": "168 freedpeople purchase Pln. Friendship (500 acres) for $80,000, partnering closely with neighboring Buxton.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-VM-1841-GY-DEM-E0311",
+    "corridor": "general",
+    "event_year": 1841,
+    "event_type": "frontland_split",
+    "source_pcodes": [
+      "GY-DEM-E0311"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0311"
+    ],
+    "label_after": "Bagotville (fmr. Mindenburg)",
+    "state_after": "free_village",
+    "note": "Bagotville established from Pln. Mindenburg.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-GT-1842-AGRICOLA-SPLIT",
+    "corridor": "georgetown",
+    "event_year": 1842,
+    "event_type": "frontland_split",
+    "source_pcodes": [
+      "GY-DEM-E0536"
+    ],
+    "target_pcodes": [
+      "GY-WARD-GEORGETOWN-001"
+    ],
+    "label_after": "Agricola Village",
+    "state_after": "free_village",
+    "note": "Frontland subdivision of Pln. Agricola forms Agricola Village on East Bank Demerara, later incorporated into Greater Georgetown.",
+    "source_ids": [
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN",
+      "SRC-GUYANA-BUREAU-OF-STATISTICS-GECOM-MUNICIPA"
+    ]
+  },
+  {
+    "event_id": "EVT-VM-1842-GY-DEM-E0536",
+    "corridor": "general",
+    "event_year": 1842,
+    "event_type": "frontland_split",
+    "source_pcodes": [
+      "GY-DEM-E0536"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0536"
+    ],
+    "label_after": "Agricola (Free Village)",
+    "state_after": "free_village",
+    "note": "Agricola established from Pln. Agricola.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-BER-1844-ITHACA",
+    "corridor": "berbice_canje",
+    "event_year": 1844,
+    "event_type": "village_purchase",
+    "source_pcodes": [
+      "GY-BER-E0207"
+    ],
+    "target_pcodes": [
+      "GY-BER-E0207"
+    ],
+    "label_after": "Ithaca (Free Village)",
+    "state_after": "free_village",
+    "note": "53 freedpeople purchase Pln. Ithaca (West Bank Berbice) for $10,000 (~500 acres).",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN"
+    ]
+  },
+  {
+    "event_id": "EVT-BER-1850-PROVIDENCE",
+    "corridor": "berbice_canje",
+    "event_year": 1850,
+    "event_type": "municipal_absorption",
+    "source_pcodes": [
+      "GY-BER-E0328"
+    ],
+    "target_pcodes": [
+      "GY-WARD-NEW_AMSTERDAM-005"
+    ],
+    "label_after": "Providence (Berbice Village & Ward)",
+    "state_after": "municipal_ward",
+    "note": "Pln. Providence on the East Bank Berbice develops free village settlement and later integrates with Greater New Amsterdam.",
+    "source_ids": [
+      "SRC-GBGGS-1860-PLANTATIONS-AND-NEGRO-VILLAGES-",
+      "SRC-GUYANA-BUREAU-OF-STATISTICS-GECOM-MUNICIPA"
+    ]
+  },
+  {
+    "event_id": "EVT-BER-1860-BLAIRMONT-MERGE",
+    "corridor": "berbice_canje",
+    "event_year": 1860,
+    "event_type": "merged",
+    "source_pcodes": [
+      "GY-BER-E0165",
+      "GY-BER-E0386",
+      "GY-BER-E0043",
+      "GY-BER-E0021",
+      "GY-BER-E0023"
+    ],
+    "target_pcodes": [
+      "GY-BER-E0060"
+    ],
+    "label_after": "Blairmont Estate (Consolidated)",
+    "state_after": "amalgamated_estate",
+    "note": "Blairmont absorbs neighboring West Bank Berbice Dutch estates Gelderland, Utile & Paisable, Balthyock, and Lots 6\u20137 into a consolidated steam sugar estate.",
+    "source_ids": [
+      "SRC-GBGGS-1860-PLANTATIONS-AND-NEGRO-VILLAGES-",
+      "SRC-GUYANA-SUGAR-CORPORATION-GUYSUCO-HISTORICA"
+    ]
+  },
+  {
+    "event_id": "EVT-GT-1860-KITTY-WARDS",
+    "corridor": "georgetown",
+    "event_year": 1860,
+    "event_type": "municipal_absorption",
+    "source_pcodes": [
+      "GY-DEM-E0236"
+    ],
+    "target_pcodes": [
+      "GY-WARD-GEORGETOWN-021",
+      "GY-WARD-GEORGETOWN-053",
+      "GY-WARD-GEORGETOWN-010"
+    ],
+    "label_after": "Kitty, Subryanville & Campbellville",
+    "state_after": "municipal_ward",
+    "note": "Pln. Kitty transitions from post-Emancipation village into modern northern Georgetown wards.",
+    "source_ids": [
+      "SRC-GBGGS-1860-PLANTATIONS-AND-NEGRO-VILLAGES-",
+      "SRC-GUYANA-BUREAU-OF-STATISTICS-GECOM-MUNICIPA"
+    ]
+  },
+  {
+    "event_id": "EVT-GT-1870-LA-PENITENCE-WARDS",
+    "corridor": "georgetown",
+    "event_year": 1870,
+    "event_type": "municipal_absorption",
+    "source_pcodes": [
+      "GY-DEM-E0256"
+    ],
+    "target_pcodes": [
+      "GY-WARD-GEORGETOWN-058",
+      "GY-WARD-GEORGETOWN-015",
+      "GY-WARD-GEORGETOWN-003",
+      "GY-WARD-GEORGETOWN-040"
+    ],
+    "label_after": "La Penitence & Albouystown Wards",
+    "state_after": "municipal_ward",
+    "note": "Pln. La Penitence (frontland & estate) is subdivided into Albouystown and East/West La Penitence wards of Georgetown.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-GUYANA-BUREAU-OF-STATISTICS-GECOM-MUNICIPA"
+    ]
+  },
+  {
+    "event_id": "EVT-GT-1880-THOMAS-LANDS",
+    "corridor": "georgetown",
+    "event_year": 1880,
+    "event_type": "municipal_absorption",
+    "source_pcodes": [
+      "GY-DEM-E0449"
+    ],
+    "target_pcodes": [
+      "GY-WARD-GEORGETOWN-054"
+    ],
+    "label_after": "Thomas Lands (Georgetown)",
+    "state_after": "municipal_ward",
+    "note": "Pln. Thomas transitions into Georgetown's Thomas Lands civic and park belt.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-GUYANA-BUREAU-OF-STATISTICS-GECOM-MUNICIPA"
+    ]
+  },
+  {
+    "event_id": "EVT-WCD-1880-UITVLUGT-BOOKER-MERGE",
+    "corridor": "west_coast_demerara",
+    "event_year": 1880,
+    "event_type": "merged",
+    "source_pcodes": [
+      "GY-DEM-E0514",
+      "GY-DEM-E0116",
+      "GY-DEM-E0307",
+      "GY-DEM-E0108",
+      "GY-DEM-E0426",
+      "GY-DEM-E0456",
+      "GY-DEM-E0475"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0463"
+    ],
+    "label_after": "Uitvlugt Estate (Booker Bros.)",
+    "state_after": "amalgamated_estate",
+    "note": "Late-19th-century Booker Bros. consolidation merges Zeeburg, De Willem, Met-en-Meerzorg, De Kinderen, Stewartville, Tuschen, and Vergenoegen into the Uitvlugt sugar complex.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-GUYANA-SUGAR-CORPORATION-GUYSUCO-HISTORICA"
+    ]
+  },
+  {
+    "event_id": "EVT-ECD-1890-LBI-MERGE",
+    "corridor": "east_coast_demerara",
+    "event_year": 1890,
+    "event_type": "merged",
+    "source_pcodes": [
+      "GY-DEM-E0082",
+      "GY-DEM-E0492",
+      "GY-DEM-E0036",
+      "GY-DEM-E0318",
+      "GY-DEM-E0435",
+      "GY-DEM-E0274",
+      "GY-DEM-E0317"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0246"
+    ],
+    "label_after": "La Bonne Intention (LBI) Consolidated Estate",
+    "state_after": "amalgamated_estate",
+    "note": "La Bonne Intention consolidates neighboring East Coast estates Chateau Margot, Vryheid's Lust, Better Hope, Montrose, Success, Le Resouvenir, and Mon Repos.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-GUYANA-SUGAR-CORPORATION-GUYSUCO-HISTORICA"
+    ]
+  },
+  {
+    "event_id": "EVT-GT-1900-BEL-AIR-WARDS",
+    "corridor": "georgetown",
+    "event_year": 1900,
+    "event_type": "municipal_absorption",
+    "source_pcodes": [
+      "GY-DEM-E0039"
+    ],
+    "target_pcodes": [
+      "GY-WARD-GEORGETOWN-005",
+      "GY-WARD-GEORGETOWN-007",
+      "GY-WARD-GEORGETOWN-006",
+      "GY-WARD-GEORGETOWN-008"
+    ],
+    "label_after": "Bel Air, Bel Air Park, Gardens & Springs",
+    "state_after": "municipal_ward",
+    "note": "Former sugar estate Pln. Bel Air is gradually subdivided into residential Georgetown wards.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-GUYANA-BUREAU-OF-STATISTICS-GECOM-MUNICIPA"
+    ]
+  },
+  {
+    "event_id": "EVT-ECD-1910-ENMORE-MERGE",
+    "corridor": "east_coast_demerara",
+    "event_year": 1910,
+    "event_type": "merged",
+    "source_pcodes": [
+      "GY-DEM-E0333",
+      "GY-DEM-E0291",
+      "GY-DEM-E0024",
+      "GY-DEM-E0028"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0142"
+    ],
+    "label_after": "Enmore\u2013Lusignan Consolidated Estate",
+    "state_after": "amalgamated_estate",
+    "note": "Enmore consolidates eastern East Coast sugar estates Non Pareil, Lusignan, Annandale, and Bachelor's Adventure.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-GUYANA-SUGAR-CORPORATION-GUYSUCO-HISTORICA"
+    ]
+  },
+  {
+    "event_id": "EVT-WCD-1930-UITVLUGT-LEONORA-MERGE",
+    "corridor": "west_coast_demerara",
+    "event_year": 1930,
+    "event_type": "merged",
+    "source_pcodes": [
+      "GY-DEM-E0278",
+      "GY-DEM-E0190",
+      "GY-DEM-E0091",
+      "GY-DEM-E0023",
+      "GY-DEM-E0133",
+      "GY-DEM-E0200"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0463"
+    ],
+    "label_after": "Bookers Uitvlugt\u2013Leonora Sugar Belt",
+    "state_after": "amalgamated_estate",
+    "note": "20th-century factory centralization absorbs Leonora, Groenveldt, Cornelia Ida, Anna Catharina, Edinburgh, and Hague cane cultivation under the Uitvlugt\u2013Leonora umbrella.",
+    "source_ids": [
+      "SRC-GUYANA-SUGAR-CORPORATION-GUYSUCO-HISTORICA",
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL"
+    ]
+  },
+  {
+    "event_id": "EVT-GT-1950-RUIMVELDT-WARDS",
+    "corridor": "georgetown",
+    "event_year": 1950,
+    "event_type": "municipal_absorption",
+    "source_pcodes": [
+      "GY-DEM-E0401"
+    ],
+    "target_pcodes": [
+      "GY-WARD-GEORGETOWN-041",
+      "GY-WARD-GEORGETOWN-016",
+      "GY-WARD-GEORGETOWN-059",
+      "GY-WARD-GEORGETOWN-050",
+      "GY-WARD-GEORGETOWN-051",
+      "GY-WARD-GEORGETOWN-017"
+    ],
+    "label_after": "Greater Ruimveldt Wards (North, South, East, West & Festival City)",
+    "state_after": "municipal_ward",
+    "note": "Pln. Ruimveldt ceases cane cultivation and is developed into major Greater Georgetown residential wards.",
+    "source_ids": [
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+      "SRC-GUYANA-BUREAU-OF-STATISTICS-GECOM-MUNICIPA"
+    ]
+  },
+  {
+    "event_id": "EVT-GT-1960-HOUSTON-CUMMINGS-WARDS",
+    "corridor": "georgetown",
+    "event_year": 1960,
+    "event_type": "municipal_absorption",
+    "source_pcodes": [
+      "GY-DEM-E0218",
+      "GY-DEM-E0098"
+    ],
+    "target_pcodes": [
+      "GY-WARD-GEORGETOWN-019",
+      "GY-WARD-GEORGETOWN-033",
+      "GY-WARD-GEORGETOWN-013"
+    ],
+    "label_after": "Houston, Meadow Bank & Cummings Lodge",
+    "state_after": "municipal_ward",
+    "note": "Pln. Houston and Pln. Cuming's Lodge transition into Greater Georgetown wards.",
+    "source_ids": [
+      "SRC-GUYANA-BUREAU-OF-STATISTICS-GECOM-MUNICIPA"
+    ]
+  },
+  {
+    "event_id": "EVT-BER-1976-GUYSUCO-BERBICE",
+    "corridor": "berbice_canje",
+    "event_year": 1976,
+    "event_type": "nationalized",
+    "source_pcodes": [
+      "GY-BER-E0060",
+      "GY-BER-E0032",
+      "GY-BER-E0334"
+    ],
+    "target_pcodes": [
+      "GY-BER-E0060",
+      "GY-BER-E0032",
+      "GY-BER-E0334"
+    ],
+    "label_after": "GuySuCo Berbice Estates (Blairmont, Albion, Rose Hall)",
+    "state_after": "amalgamated_estate",
+    "note": "Blairmont, Albion, and Rose Hall are nationalized into GuySuCo in 1976 and remain active operating sugar estates in 2026.",
+    "source_ids": [
+      "SRC-GUYANA-SUGAR-CORPORATION-GUYSUCO-HISTORICA",
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL"
+    ]
+  },
+  {
+    "event_id": "EVT-ECD-1976-GUYSUCO-ECD",
+    "corridor": "east_coast_demerara",
+    "event_year": 1976,
+    "event_type": "nationalized",
+    "source_pcodes": [
+      "GY-DEM-E0142",
+      "GY-DEM-E0246"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0142",
+      "GY-DEM-E0246"
+    ],
+    "label_after": "GuySuCo Enmore & LBI Estates",
+    "state_after": "amalgamated_estate",
+    "note": "Enmore and LBI estates nationalized into GuySuCo in 1976 (sugar factories closed in 2016\u20132017; coastal lands transitioning to residential/industrial use).",
+    "source_ids": [
+      "SRC-GUYANA-SUGAR-CORPORATION-GUYSUCO-HISTORICA",
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL"
+    ]
+  },
+  {
+    "event_id": "EVT-WCD-1976-GUYSUCO-UITVLUGT",
+    "corridor": "west_coast_demerara",
+    "event_year": 1976,
+    "event_type": "nationalized",
+    "source_pcodes": [
+      "GY-DEM-E0463"
+    ],
+    "target_pcodes": [
+      "GY-DEM-E0463"
+    ],
+    "label_after": "GuySuCo Uitvlugt Estate & Coastal Villages",
+    "state_after": "amalgamated_estate",
+    "note": "Nationalized into GuySuCo in 1976; Uitvlugt remains an active operating sugar factory and estate in 2026 (220+ continuous years) alongside thriving frontland villages.",
+    "source_ids": [
+      "SRC-GUYANA-SUGAR-CORPORATION-GUYSUCO-HISTORICA",
+      "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL"
+    ]
+  }
+]

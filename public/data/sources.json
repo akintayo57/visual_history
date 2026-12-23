@@ -70,6 +70,13 @@
     "citation_text": "EDRG Plantation Index 1807. Archived in Dutch-British Colonial Plantation Archive (Koulen 2014 / TNA)."
   },
   {
+    "source_id": "SRC-GBGGS-1860-PLANTATIONS-AND-NEGRO-VILLAGES-",
+    "title": "GBGGS 1860 Plantations and Negro Villages of British Guiana",
+    "repository": "Guyana / British Guiana Genealogical Society (GBGGS)",
+    "url": "https://gbggs.org/Transcriptions/1860Plns_Villages_byArea.pdf",
+    "citation_text": "GBGGS 1860 Plantations and Negro Villages of British Guiana. Archived in Guyana / British Guiana Genealogical Society (GBGGS)."
+  },
+  {
     "source_id": "SRC-GBGGS-1860-PLANTATIONS-NEGRO-VILLAGES-BY-A",
     "title": "GBGGS 1860 Plantations & Negro Villages (by Area)",
     "repository": "Guyana / British Guiana Genealogical Society (GBGGS)",
@@ -140,6 +147,20 @@
     "citation_text": "GBGGS Transcriptions \u2014 Foreign Names of British Guiana Sugar Estates. Archived in Guyana / British Guiana Genealogical Society (GBGGS)."
   },
   {
+    "source_id": "SRC-GUYANA-BUREAU-OF-STATISTICS-GECOM-MUNICIPA",
+    "title": "Guyana Bureau of Statistics & GECOM Municipal Wards (via GuyNode)",
+    "repository": "Internet Archive / ACLS Historical Archive",
+    "url": "https://www.guynode.com/admin_boundaries.html",
+    "citation_text": "Guyana Bureau of Statistics & GECOM Municipal Wards (via GuyNode). Archived in Internet Archive / ACLS Historical Archive."
+  },
+  {
+    "source_id": "SRC-GUYANA-SUGAR-CORPORATION-GUYSUCO-HISTORICA",
+    "title": "Guyana Sugar Corporation (GuySuCo) Historical Estates & 1976 Nationalization Records",
+    "repository": "Internet Archive / ACLS Historical Archive",
+    "url": "https://guysuco.gy/",
+    "citation_text": "Guyana Sugar Corporation (GuySuCo) Historical Estates & 1976 Nationalization Records. Archived in Internet Archive / ACLS Historical Archive."
+  },
+  {
     "source_id": "SRC-GUYNODE-1860-PLANTATIONS-NEGRO-VILLAGES-BY",
     "title": "GuyNode 1860 Plantations & Negro Villages (by Name)",
     "repository": "GuyNode Open Geospatial Data Portal",
@@ -152,6 +173,13 @@
     "repository": "Louverture.ch \u2014 Dutch-Swiss Berbice Colonial Archive",
     "url": "https://louverture.ch/caricom-member-states/",
     "citation_text": "Louverture.ch \u2014 1763\u201364 Berbice Interrogation Transcripts. Archived in Louverture.ch \u2014 Dutch-Swiss Berbice Colonial Archive."
+  },
+  {
+    "source_id": "SRC-LOUVERTURE-CH-BERBICE-1733-1764-DUTCH-SWIS",
+    "title": "Louverture.ch \u2014 Berbice 1733\u20131764 Dutch-Swiss Archival Transcripts",
+    "repository": "Louverture.ch \u2014 Dutch-Swiss Berbice Colonial Archive",
+    "url": "https://www.louverture.ch/caricom/berbice/",
+    "citation_text": "Louverture.ch \u2014 Berbice 1733\u20131764 Dutch-Swiss Archival Transcripts. Archived in Louverture.ch \u2014 Dutch-Swiss Berbice Colonial Archive."
   },
   {
     "source_id": "SRC-LOUVERTURE-CH-SWISS-DUTCH-BERBICE-ARCHIVAL",
@@ -285,5 +313,19 @@
     "repository": "The Guyana Story (Odeen Ishmael)",
     "url": "http://www.st-stanislaus-gy.com/History/TheGuyanaStory.pdf#page=76",
     "citation_text": "Odeen Ishmael, The Guyana Story (pp. 76\u201377 \u2014 1763 Berbice Uprising). Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-THE-GUYANA-STORY-ODEEN-ISHMAEL-COLONIAL-PL",
+    "title": "The Guyana Story \u2014 Odeen Ishmael (Colonial Plantations, Village Movement & Modern History)",
+    "repository": "The Guyana Story (Odeen Ishmael)",
+    "url": "https://www.guyana.org/features/guyanastory/TheGuyanaStory.pdf",
+    "citation_text": "The Guyana Story \u2014 Odeen Ishmael (Colonial Plantations, Village Movement & Modern History). Archived in The Guyana Story (Odeen Ishmael)."
+  },
+  {
+    "source_id": "SRC-THEMES-IN-AFRICAN-GUYANESE-HISTORY-MCGOWAN",
+    "title": "Themes in African-Guyanese History (McGowan, Rose & Granger, 1998)",
+    "repository": "Internet Archive / ACLS Historical Archive",
+    "url": "https://archive.org/details/themesinafricang0000unse",
+    "citation_text": "Themes in African-Guyanese History (McGowan, Rose & Granger, 1998). Archived in Internet Archive / ACLS Historical Archive."
   }
 ]

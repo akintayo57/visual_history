@@ -28,8 +28,12 @@ def export_dataset(dataset: str, staging_dir: Path, out_dir: Path, write_parquet
     pts = json.loads((staging_dir / "estates_points.geojson").read_text(encoding="utf-8"))
     polys = json.loads((staging_dir / "estates_polygons.geojson").read_text(encoding="utf-8"))
     sources = json.loads((staging_dir / "sources.json").read_text(encoding="utf-8"))
+    lineage_path = staging_dir / "lineage_events.json"
+    lineage_events = (
+        json.loads(lineage_path.read_text(encoding="utf-8")) if lineage_path.exists() else []
+    )
 
-    # Write compact web-ready GeoJSONs & sources.json
+    # Write compact web-ready GeoJSONs, sources.json & lineage_events.json
     (out_dir / "territories.geojson").write_text(
         json.dumps(terr, separators=(",", ":")), encoding="utf-8"
     )
@@ -42,8 +46,11 @@ def export_dataset(dataset: str, staging_dir: Path, out_dir: Path, write_parquet
     (out_dir / "sources.json").write_text(
         json.dumps(sources, indent=2) + "\n", encoding="utf-8"
     )
+    (out_dir / "lineage_events.json").write_text(
+        json.dumps(lineage_events, indent=2) + "\n", encoding="utf-8"
+    )
 
-    # Compute manifest metrics
+    # Compute manifest metrics (count unique polygonized estates for coverage pct)
     pt_features = pts.get("features", [])
     poly_features = polys.get("features", [])
     poly_by_estate = {f["properties"]["estate_pcode"] for f in poly_features}
@@ -79,7 +86,7 @@ def export_dataset(dataset: str, staging_dir: Path, out_dir: Path, write_parquet
 
     total_estates = len(pt_features)
     located_estates = sum(1 for f in pt_features if f.get("geometry") is not None)
-    total_polys = len(poly_features)
+    unique_poly_estates = len(poly_by_estate)
 
     manifest = RegistryManifest(
         dataset_name=dataset,
@@ -89,9 +96,10 @@ def export_dataset(dataset: str, staging_dir: Path, out_dir: Path, write_parquet
         total_estates=total_estates,
         located_estates=located_estates,
         unlocated_estates=total_estates - located_estates,
-        total_polygons=total_polys,
-        polygon_coverage_pct=round((total_polys / total_estates * 100.0), 1) if total_estates else 0.0,
+        total_polygons=len(poly_features),
+        polygon_coverage_pct=round((unique_poly_estates / total_estates * 100.0), 1) if total_estates else 0.0,
         total_sources=len(sources),
+        total_lineage_events=len(lineage_events),
         territories=terr_summaries,
     )
     (out_dir / "manifest.json").write_text(
@@ -129,7 +137,8 @@ def export_dataset(dataset: str, staging_dir: Path, out_dir: Path, write_parquet
     print(
         f"[export] {dataset} -> {out_dir.relative_to(REPO_ROOT)} | "
         f"estates={total_estates} (located={located_estates}), "
-        f"polygons={total_polys} ({manifest.polygon_coverage_pct}% coverage)"
+        f"polygons={len(poly_features)} ({manifest.polygon_coverage_pct}% coverage), "
+        f"lineage_events={len(lineage_events)}"
     )
 
 

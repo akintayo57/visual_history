@@ -1,11 +1,13 @@
 import React from "react";
 import { ESTATE_TYPE_META, GEOCODE_CONFIDENCE_META } from "../constants/styles";
+import { resolveEstateAtYear } from "../utils/temporal";
 import type {
   ColorByMode,
   EstatePointFeature,
   EstateType,
   FilterState,
   GeocodeConfidence,
+  LineageEvent,
   RegistryManifest,
 } from "../types/registry";
 
@@ -14,6 +16,7 @@ interface FilterSidebarProps {
   filters: FilterState;
   onChangeFilters: (patch: Partial<FilterState>) => void;
   filteredEstates: EstatePointFeature[];
+  eventsByPcode: Map<string, LineageEvent[]>;
   colorBy: ColorByMode;
   loading: boolean;
   onSelectEstate: (estate: EstatePointFeature) => void;
@@ -43,6 +46,7 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
   filters,
   onChangeFilters,
   filteredEstates,
+  eventsByPcode,
   colorBy,
   loading,
   onSelectEstate,
@@ -108,69 +112,24 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
           </select>
         </div>
 
-        <div className="year-row">
-          <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", cursor: "pointer" }}>
-            <input
-              id="snapshot-year-toggle"
-              type="checkbox"
-              checked={filters.useSnapshotYear}
-              onChange={(e) => onChangeFilters({ useSnapshotYear: e.target.checked })}
-            />
-            Year
-          </label>
-          <input
-            id="snapshot-year-slider"
-            type="range"
-            min={1627}
-            max={1860}
-            step={1}
-            disabled={!filters.useSnapshotYear}
-            value={filters.snapshotYear}
-            onChange={(e) => onChangeFilters({ snapshotYear: Number(e.target.value) })}
-            aria-label="Snapshot year (1627 to 1860)"
-          />
-          <span style={{ minWidth: "2.5rem", textAlign: "right" }}>
-            {filters.useSnapshotYear ? filters.snapshotYear : "All"}
-          </span>
-        </div>
-
-        <div className="era-jump-row" role="group" aria-label="Historical era quick jumps">
-          {[1627, 1763, 1823, 1834, 1839, 1848, 1860].map((yr) => (
-            <button
-              key={yr}
-              type="button"
-              id={`year-jump-${yr}`}
-              className={`year-quick-btn ${
-                filters.useSnapshotYear && filters.snapshotYear === yr ? "active" : ""
-              }`}
-              onClick={() => onChangeFilters({ useSnapshotYear: true, snapshotYear: yr })}
-            >
-              {yr}
-            </button>
-          ))}
-          {filters.useSnapshotYear && (
-            <button
-              type="button"
-              className="year-quick-btn"
-              onClick={() => onChangeFilters({ useSnapshotYear: false })}
-            >
-              All
-            </button>
-          )}
-        </div>
-
         <input
           id="estate-search"
           className="search-input"
           type="search"
-          placeholder="Search plantation, village, or PCode (e.g. Victoria, GY-DEM-E0...)"
+          placeholder="Search plantation, village, or PCode (e.g. Uitvlugt, Fort Nassau, Victoria)"
           value={filters.search}
           onChange={(e) => onChangeFilters({ search: e.target.value })}
         />
       </div>
 
       <div className="list-meta">
-        <span>{loading ? "Loading layers..." : `${filteredEstates.length.toLocaleString()} estates`}</span>
+        <span>
+          {loading
+            ? "Loading layers..."
+            : `${filteredEstates.length.toLocaleString()} estates${
+                filters.useSnapshotYear ? ` (${filters.snapshotYear})` : ""
+              }`}
+        </span>
         <span>
           {filteredEstates.filter((e) => e.geometry !== null).length.toLocaleString()} mapped
         </span>
@@ -179,6 +138,11 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
       <ul className="estate-list" aria-label="Matching historical plantations">
         {filteredEstates.slice(0, 250).map((feat) => {
           const p = feat.properties;
+          const hasLineage = (eventsByPcode.get(p.estate_pcode)?.length ?? 0) > 0;
+          const resolved = filters.useSnapshotYear
+            ? resolveEstateAtYear(feat, filters.snapshotYear, eventsByPcode)
+            : null;
+          const displayName = resolved ? resolved.displayName : p.name;
           const dotColor =
             colorBy === "estate_type"
               ? ESTATE_TYPE_META[p.estate_type].color
@@ -194,13 +158,15 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
                 <span className="dot-swatch" style={{ backgroundColor: dotColor }} />
                 <div style={{ minWidth: 0 }}>
                   <div className="estate-name-line">
-                    <span className="estate-name">{p.name}</span>
+                    <span className="estate-name">{displayName}</span>
                     <span className="pcode-tag">{p.estate_pcode}</span>
                   </div>
                   <div className="estate-sub">
                     {p.territory_pcode}
                     {p.district ? ` · ${p.district}` : ""}
-                    {p.village_name && p.village_name !== p.name ? ` · Village: ${p.village_name}` : ""}
+                    {!filters.useSnapshotYear && p.village_name && p.village_name !== p.name
+                      ? ` · Village: ${p.village_name}`
+                      : ""}
                     {p.enslaved_count != null ? ` · ${p.enslaved_count} enslaved` : ""}
                   </div>
                 </div>
@@ -209,6 +175,8 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
                     <span className="mini-pill village-pill">
                       {p.village_purchase_year ? `Village ${p.village_purchase_year}` : "Free Village"}
                     </span>
+                  ) : hasLineage ? (
+                    <span className="mini-pill lineage-pill">Lineage</span>
                   ) : (
                     <span className="mini-pill">{ESTATE_TYPE_META[p.estate_type].label}</span>
                   )}

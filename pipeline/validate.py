@@ -24,6 +24,7 @@ from schema.models import (  # noqa: E402
     ArchivalSource,
     EstatePointFeature,
     EstatePolygonFeature,
+    LineageEvent,
     TerritoryFeature,
 )
 
@@ -36,6 +37,8 @@ def validate_staging(staging_dir: Path, strict_warnings: bool = False) -> tuple[
     pts_raw = json.loads((staging_dir / "estates_points.geojson").read_text(encoding="utf-8"))
     polys_raw = json.loads((staging_dir / "estates_polygons.geojson").read_text(encoding="utf-8"))
     src_raw = json.loads((staging_dir / "sources.json").read_text(encoding="utf-8"))
+    lineage_path = staging_dir / "lineage_events.json"
+    lineage_raw = json.loads(lineage_path.read_text(encoding="utf-8")) if lineage_path.exists() else []
 
     # 1. Layer D: Sources
     source_ids: set[str] = set()
@@ -129,10 +132,38 @@ def validate_staging(staging_dir: Path, strict_warnings: bool = False) -> tuple[
         except Exception as exc:
             errors.append(f"estates_polygons[{idx}] schema error: {exc}")
 
+    # 5. Layer E: Lineage Events (optional)
+    ward_ids: set[str] = set()
+    wards_path = REPO_ROOT / "public" / "data" / "context" / "guyana-municipal-wards.geojson"
+    if wards_path.exists():
+        for wf in json.loads(wards_path.read_text(encoding="utf-8")).get("features", []):
+            wid = wf.get("properties", {}).get("ward_id")
+            if wid:
+                ward_ids.add(wid)
+
+    event_ids: set[str] = set()
+    for idx, ev in enumerate(lineage_raw):
+        try:
+            model = LineageEvent.model_validate(ev)
+            if model.event_id in event_ids:
+                errors.append(f"Duplicate lineage event_id: {model.event_id}")
+            event_ids.add(model.event_id)
+            for sid in model.source_ids:
+                if sid not in source_ids:
+                    errors.append(f"{model.event_id}: missing source_id FK '{sid}'")
+            for pc in model.source_pcodes:
+                if pc not in estate_pcodes and pc not in ward_ids:
+                    errors.append(f"{model.event_id}: unknown source_pcode '{pc}'")
+            for pc in model.target_pcodes:
+                if pc not in estate_pcodes and pc not in ward_ids:
+                    errors.append(f"{model.event_id}: unknown target_pcode '{pc}'")
+        except Exception as exc:
+            errors.append(f"lineage_events[{idx}] schema error: {exc}")
+
     print(
         f"[validate] {staging_dir.name}: "
         f"{len(territory_pcodes)} territories, {len(estate_pcodes)} estates, "
-        f"{len(footprint_ids)} footprints, {len(source_ids)} sources | "
+        f"{len(footprint_ids)} footprints, {len(source_ids)} sources, {len(event_ids)} lineage_events | "
         f"errors={len(errors)}, warnings={len(warnings)} "
         f"(out_of_bounds={out_of_bounds_count}, same_territory_homonyms={dup_name_groups})"
     )

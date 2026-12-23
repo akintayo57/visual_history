@@ -27,6 +27,37 @@ export type BoundaryConfidence =
   | "inferred_adjacent_strips"
   | "approximate_buffer";
 
+export type ReconstructionMethod =
+  | "surveyed_georef"
+  | "reconstructed_amalgamation"
+  | "reconstructed_split"
+  | "approximate_buffer";
+
+export type LineageEventType =
+  | "founded"
+  | "renamed"
+  | "merged"
+  | "split"
+  | "village_purchase"
+  | "frontland_split"
+  | "municipal_absorption"
+  | "abandoned"
+  | "nationalized";
+
+export type TemporalState =
+  | "plantation"
+  | "amalgamated_estate"
+  | "free_village"
+  | "municipal_ward"
+  | "abandoned";
+
+export type CorridorKey =
+  | "all"
+  | "berbice_canje"
+  | "west_coast_demerara"
+  | "georgetown"
+  | "east_coast_demerara";
+
 export type DatasetKey = "guyana" | "sample";
 export type ColorByMode = "estate_type" | "geocode_confidence";
 export type BasemapMode = "atlas" | "satellite";
@@ -93,6 +124,10 @@ export interface EstatePolygonProperties {
   boundary_confidence: BoundaryConfidence;
   source_map: string;
   valid_year: number | null;
+  valid_from_year?: number | null;
+  valid_to_year?: number | null;
+  reconstruction_method?: ReconstructionMethod;
+  constituent_pcodes?: string[];
 }
 
 export interface EstatePolygonFeature {
@@ -107,6 +142,19 @@ export interface ArchivalSource {
   repository: string;
   url: string | null;
   citation_text: string;
+}
+
+export interface LineageEvent {
+  event_id: string;
+  corridor: string;
+  event_year: number;
+  event_type: LineageEventType;
+  source_pcodes: string[];
+  target_pcodes: string[];
+  label_after: string;
+  state_after: TemporalState;
+  note: string;
+  source_ids: string[];
 }
 
 export interface TerritorySummary {
@@ -131,6 +179,7 @@ export interface RegistryManifest {
   total_polygons: number;
   polygon_coverage_pct: number;
   total_sources: number;
+  total_lineage_events?: number;
   territories: TerritorySummary[];
 }
 

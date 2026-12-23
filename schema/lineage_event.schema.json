@@ -1,0 +1,98 @@
+{
+  "$defs": {
+    "LineageEventType": {
+      "enum": [
+        "founded",
+        "renamed",
+        "merged",
+        "split",
+        "village_purchase",
+        "frontland_split",
+        "municipal_absorption",
+        "abandoned",
+        "nationalized"
+      ],
+      "title": "LineageEventType",
+      "type": "string"
+    },
+    "TemporalState": {
+      "enum": [
+        "plantation",
+        "amalgamated_estate",
+        "free_village",
+        "municipal_ward",
+        "abandoned"
+      ],
+      "title": "TemporalState",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "event_id": {
+      "pattern": "^EVT-[A-Z0-9-]+$",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "corridor": {
+      "minLength": 1,
+      "title": "Corridor",
+      "type": "string"
+    },
+    "event_year": {
+      "maximum": 2026,
+      "minimum": 1500,
+      "title": "Event Year",
+      "type": "integer"
+    },
+    "event_type": {
+      "$ref": "#/$defs/LineageEventType"
+    },
+    "source_pcodes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Source Pcodes",
+      "type": "array"
+    },
+    "target_pcodes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Target Pcodes",
+      "type": "array"
+    },
+    "label_after": {
+      "minLength": 1,
+      "title": "Label After",
+      "type": "string"
+    },
+    "state_after": {
+      "$ref": "#/$defs/TemporalState"
+    },
+    "note": {
+      "minLength": 1,
+      "title": "Note",
+      "type": "string"
+    },
+    "source_ids": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Source Ids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "event_id",
+    "corridor",
+    "event_year",
+    "event_type",
+    "label_after",
+    "state_after",
+    "note",
+    "source_ids"
+  ],
+  "title": "LineageEvent",
+  "type": "object"
+}

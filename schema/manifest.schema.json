@@ -91,6 +91,11 @@
       "title": "Total Sources",
       "type": "integer"
     },
+    "total_lineage_events": {
+      "default": 0,
+      "title": "Total Lineage Events",
+      "type": "integer"
+    },
     "territories": {
       "items": {
         "$ref": "#/$defs/TerritorySummary"

@@ -32,6 +32,7 @@ from pipeline.common import (  # noqa: E402
     normalize_name,
     to_multipolygon,
 )
+from pipeline.build_lineage import build_guyana_lineage_and_footprints  # noqa: E402
 from pipeline.wave2_refine import (  # noqa: E402
     district_aware_match_pool,
     dutch_fold,
@@ -114,6 +115,7 @@ def write_staging(
     estates_points: list[dict[str, Any]],
     estates_polygons: list[dict[str, Any]],
     sources: list[dict[str, Any]],
+    lineage_events: list[dict[str, Any]] | None = None,
 ) -> None:
     staging_dir.mkdir(parents=True, exist_ok=True)
     (staging_dir / "territories.geojson").write_text(
@@ -130,6 +132,9 @@ def write_staging(
     )
     (staging_dir / "sources.json").write_text(
         json.dumps(sources, indent=2) + "\n", encoding="utf-8"
+    )
+    (staging_dir / "lineage_events.json").write_text(
+        json.dumps(lineage_events or [], indent=2) + "\n", encoding="utf-8"
     )
 
 
@@ -1159,16 +1164,28 @@ def ingest_guyana(staging_dir: Path, pcode_path: Path) -> None:
     # Wave 2 Part D: Primary-source linear coastal/river sequence interpolation (1794 Berbice & 1815 DERG)
     linear_interpolated = interpolate_linear_order_sequences(estates_points, county_buffers)
 
+    # Layer E: Temporal lineage events & reconstructed amalgamation footprints (4 pilot corridors)
+    lineage_events = build_guyana_lineage_and_footprints(
+        estates_points, estates_polygons, register_source
+    )
+
     sources_list = sorted(sources_map.values(), key=lambda x: x["source_id"])
     allocator.save()
-    write_staging(staging_dir, territories, estates_points, estates_polygons, sources_list)
+    write_staging(
+        staging_dir,
+        territories,
+        estates_points,
+        estates_polygons,
+        sources_list,
+        lineage_events=lineage_events,
+    )
     vm_total = sum(1 for e in estates_points if e["properties"].get("is_village_movement"))
     vm_loc = sum(1 for e in estates_points if e["properties"].get("is_village_movement") and e["geometry"] is not None)
     vm_polys = sum(1 for e in estates_points if e["properties"].get("is_village_movement") and e["properties"].get("has_polygon"))
     print(
         f"[ingest] guyana: {len(territories)} territories, {len(estates_points)} estates "
         f"({sum(1 for e in estates_points if e['geometry'])} located, +{linear_interpolated} linear-order), "
-        f"{len(estates_polygons)} footprints, {len(sources_list)} sources | "
+        f"{len(estates_polygons)} footprints, {len(sources_list)} sources, {len(lineage_events)} lineage_events | "
         f"Wave2 cleanup: {wave2_dedup_stats} | "
         f"Village Movement: {vm_total} ({vm_loc} located, {vm_polys} polygons)"
     )

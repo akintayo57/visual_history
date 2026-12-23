@@ -7,13 +7,22 @@ import {
   TERRITORY_COLORS,
 } from "../constants/styles";
 import { findEstatesInsideWard } from "../utils/spatial";
+import {
+  buildLineageArcsGeoJson,
+  resolveEstateAtYear,
+  selectActiveFootprints,
+  type CorridorPreset,
+} from "../utils/temporal";
+import { TimelineDock } from "./TimelineDock";
 import type {
   BasemapMode,
   ColorByMode,
+  CorridorKey,
   DatasetKey,
   EstatePointFeature,
   EstatePolygonFeature,
   FeatureCollection,
+  LineageEvent,
   MultiPolygonGeometry,
   MunicipalityFeature,
   MunicipalWardFeature,
@@ -25,6 +34,7 @@ import type {
 
 export interface PlantationMapHandle {
   flyToEstate: (estate: EstatePointFeature, footprint: EstatePolygonFeature | null) => void;
+  flyToView: (center: [number, number], zoom: number) => void;
   fitToFeatures: (estates: EstatePointFeature[], territories: TerritoryFeature[]) => void;
   fitToTerritory: (territoryPcode: string, territories: TerritoryFeature[]) => void;
   focusWard: (ward: MunicipalWardFeature) => void;
@@ -43,9 +53,16 @@ interface PlantationMapProps {
   polygons: FeatureCollection<EstatePolygonFeature> | null;
   manifest: RegistryManifest | null;
   wards: MunicipalWardFeature[];
+  wardsById: Map<string, MunicipalWardFeature>;
+  estatesByPcode: Map<string, EstatePointFeature>;
+  lineageEvents: LineageEvent[];
+  eventsByPcode: Map<string, LineageEvent[]>;
   selectedPcode: string | null;
   useSnapshotYear: boolean;
   snapshotYear: number;
+  activeCorridor: CorridorKey;
+  onSetTimeline: (enabled: boolean, year?: number) => void;
+  onSelectCorridor: (corridor: CorridorPreset) => void;
   onSelectEstateByPcode: (pcode: string) => void;
   onResetView: () => void;
 }
@@ -59,6 +76,7 @@ const PLANTATION_LAYER_IDS = [
   "estates-polygons-surveyed",
   "estates-polygons-georef",
   "estates-polygons-inferred",
+  "estates-polygons-amalg",
   "estates-polygons-buffer",
   "estates-polygons-selected",
   "clusters",
@@ -71,6 +89,7 @@ const NOTABLE_LAYER_IDS = [
   "notable-polygons-fill",
   "notable-polygons-georef",
   "notable-polygons-inferred",
+  "notable-polygons-amalg",
   "notable-polygons-buffer",
   "notable-polygons-selected",
   "notable-halo",
@@ -301,9 +320,16 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       polygons,
       manifest,
       wards,
+      wardsById,
+      estatesByPcode,
+      lineageEvents,
+      eventsByPcode,
       selectedPcode,
       useSnapshotYear,
       snapshotYear,
+      activeCorridor,
+      onSetTimeline,
+      onSelectCorridor,
       onSelectEstateByPcode,
       onResetView,
     },
@@ -384,27 +410,42 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
     const locatedGeoJson = useMemo(
       () => ({
         type: "FeatureCollection" as const,
-        features: filteredEstates.filter((f) => f.geometry !== null),
+        features: filteredEstates
+          .filter((f) => f.geometry !== null)
+          .map((f) => {
+            if (!useSnapshotYear) return f;
+            const res = resolveEstateAtYear(f, snapshotYear, eventsByPcode);
+            return {
+              ...f,
+              properties: {
+                ...f.properties,
+                name: res.displayName,
+              },
+            };
+          }),
       }),
-      [filteredEstates]
+      [filteredEstates, useSnapshotYear, snapshotYear, eventsByPcode]
     );
 
     const visiblePolygonsGeoJson = useMemo(() => {
       const visibleIds = new Set(filteredEstates.map((f) => f.properties.estate_pcode));
       return {
         type: "FeatureCollection" as const,
-        features: (polygons?.features ?? []).filter((pf) =>
-          visibleIds.has(pf.properties.estate_pcode)
+        features: selectActiveFootprints(
+          polygons?.features ?? [],
+          visibleIds,
+          useSnapshotYear,
+          snapshotYear
         ),
       };
-    }, [polygons, filteredEstates]);
+    }, [polygons, filteredEstates, useSnapshotYear, snapshotYear]);
 
     const territoryLabelsGeoJson = useMemo(
       () => computeTerritoryLabelPoints(territories, manifest),
       [territories, manifest]
     );
 
-    // Independent Notable Historic Estates GeoJSON (Guyana only; responds to snapshotYear when active)
+    // Independent Notable Historic Estates GeoJSON (Guyana only; morphs labels & footprints chronologically)
     const notableGeoJson = useMemo(() => {
       if (dataset !== "guyana") {
         return { type: "FeatureCollection" as const, features: [] };
@@ -413,28 +454,30 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
         .filter((e) => {
           if (e.geometry === null || !NOTABLE_ESTATE_MAP.has(e.properties.estate_pcode)) return false;
           if (useSnapshotYear) {
-            const p = e.properties;
-            if (p.valid_from !== null && p.valid_from > snapshotYear) return false;
-            if (p.valid_to !== null && p.valid_to < snapshotYear) return false;
+            return resolveEstateAtYear(e, snapshotYear, eventsByPcode).isActiveAtYear;
           }
           return true;
         })
         .map((e) => {
           const entry = NOTABLE_ESTATE_MAP.get(e.properties.estate_pcode)!;
+          const resolved = useSnapshotYear
+            ? resolveEstateAtYear(e, snapshotYear, eventsByPcode)
+            : null;
           return {
             type: "Feature" as const,
             geometry: e.geometry!,
             properties: {
               estate_pcode: e.properties.estate_pcode,
-              name: entry.label ?? e.properties.name,
+              name: resolved ? resolved.displayName : (entry.label ?? e.properties.name),
               estate_type: e.properties.estate_type,
               enslaved_count: e.properties.enslaved_count,
               territory_pcode: e.properties.territory_pcode,
+              temporal_state: resolved?.temporalState ?? "plantation",
             },
           };
         });
       return { type: "FeatureCollection" as const, features };
-    }, [dataset, allEstates, useSnapshotYear, snapshotYear]);
+    }, [dataset, allEstates, useSnapshotYear, snapshotYear, eventsByPcode]);
 
     const notablePolygonsGeoJson = useMemo(() => {
       if (dataset !== "guyana") {
@@ -443,11 +486,14 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       const visibleNotableIds = new Set(notableGeoJson.features.map((f) => f.properties.estate_pcode));
       return {
         type: "FeatureCollection" as const,
-        features: (polygons?.features ?? []).filter((pf) =>
-          visibleNotableIds.has(pf.properties.estate_pcode)
+        features: selectActiveFootprints(
+          polygons?.features ?? [],
+          visibleNotableIds,
+          useSnapshotYear,
+          snapshotYear
         ),
       };
-    }, [dataset, polygons, notableGeoJson]);
+    }, [dataset, polygons, notableGeoJson, useSnapshotYear, snapshotYear]);
 
     // Independent Village Movement Layer (1839-1860 Free Villages; emerges chronologically with snapshotYear)
     const villageGeoJson = useMemo(() => {
@@ -485,11 +531,19 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       const visibleVillageIds = new Set(villageGeoJson.features.map((f) => f.properties.estate_pcode));
       return {
         type: "FeatureCollection" as const,
-        features: (polygons?.features ?? []).filter((pf) =>
-          visibleVillageIds.has(pf.properties.estate_pcode)
+        features: selectActiveFootprints(
+          polygons?.features ?? [],
+          visibleVillageIds,
+          useSnapshotYear,
+          snapshotYear
         ),
       };
-    }, [dataset, polygons, villageGeoJson]);
+    }, [dataset, polygons, villageGeoJson, useSnapshotYear, snapshotYear]);
+
+    const lineageArcsGeoJson = useMemo(
+      () => buildLineageArcsGeoJson(selectedPcode, lineageEvents, estatesByPcode, wardsById),
+      [selectedPcode, lineageEvents, estatesByPcode, wardsById]
+    );
 
     const overlappingEstatesForWard = useMemo(() => {
       if (!selectedWard || dataset !== "guyana") return [];
@@ -508,6 +562,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       notablePolygonsGeoJson,
       villageGeoJson,
       villagePolygonsGeoJson,
+      lineageArcsGeoJson,
       colorBy,
       selectedPcode,
       theme,
@@ -524,6 +579,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       notablePolygonsGeoJson,
       villageGeoJson,
       villagePolygonsGeoJson,
+      lineageArcsGeoJson,
       colorBy,
       selectedPcode,
       theme,
@@ -966,13 +1022,32 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           type: "line",
           source: "estates-polygons",
           minzoom: 9.2,
-          filter: ["==", ["get", "boundary_confidence"], "inferred_adjacent_strips"],
+          filter: [
+            "all",
+            ["==", ["get", "boundary_confidence"], "inferred_adjacent_strips"],
+            ["!=", ["get", "reconstruction_method"], "reconstructed_amalgamation"],
+          ],
           layout: { visibility: plantVis },
           paint: {
             "line-color": isDark ? "#c98b5b" : "#9c4b1e",
             "line-width": 1.8,
             "line-dasharray": [5, 3],
             "line-opacity": 0.9,
+          },
+        });
+
+        map.addLayer({
+          id: "estates-polygons-amalg",
+          type: "line",
+          source: "estates-polygons",
+          minzoom: 8.2,
+          filter: ["==", ["get", "reconstruction_method"], "reconstructed_amalgamation"],
+          layout: { visibility: plantVis },
+          paint: {
+            "line-color": isDark ? "#f59e0b" : "#b45309",
+            "line-width": 2.8,
+            "line-dasharray": [6, 2, 2, 2],
+            "line-opacity": 0.95,
           },
         });
 
@@ -1137,13 +1212,32 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           type: "line",
           source: "notable-polygons",
           minzoom: 8.2,
-          filter: ["==", ["get", "boundary_confidence"], "inferred_adjacent_strips"],
+          filter: [
+            "all",
+            ["==", ["get", "boundary_confidence"], "inferred_adjacent_strips"],
+            ["!=", ["get", "reconstruction_method"], "reconstructed_amalgamation"],
+          ],
           layout: { visibility: notableVis },
           paint: {
             "line-color": isDark ? "#f2b84b" : "#9c590a",
             "line-width": 2.0,
             "line-dasharray": [5, 3],
             "line-opacity": 0.92,
+          },
+        });
+
+        map.addLayer({
+          id: "notable-polygons-amalg",
+          type: "line",
+          source: "notable-polygons",
+          minzoom: 7.5,
+          filter: ["==", ["get", "reconstruction_method"], "reconstructed_amalgamation"],
+          layout: { visibility: notableVis },
+          paint: {
+            "line-color": isDark ? "#fbbf24" : "#b45309",
+            "line-width": 3.0,
+            "line-dasharray": [6, 2, 2, 2],
+            "line-opacity": 0.98,
           },
         });
 
@@ -1322,6 +1416,36 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           },
         });
 
+        // Layer E: Curved dashed lineage connector arcs for selected estate
+        map.addSource("lineage-arcs", {
+          type: "geojson",
+          data: cur.lineageArcsGeoJson as unknown as GeoJSON.FeatureCollection,
+        });
+
+        map.addLayer({
+          id: "lineage-arcs-line",
+          type: "line",
+          source: "lineage-arcs",
+          paint: {
+            "line-color": [
+              "match",
+              ["get", "event_type"],
+              "merged",
+              isDark ? "#fbbf24" : "#b45309",
+              "village_purchase",
+              isDark ? "#58d698" : "#156341",
+              "frontland_split",
+              isDark ? "#58d698" : "#156341",
+              "municipal_absorption",
+              isDark ? "#6cc1e3" : "#146b87",
+              isDark ? "#f09574" : "#a33d20",
+            ],
+            "line-width": 2.4,
+            "line-dasharray": [4, 2.5],
+            "line-opacity": 0.92,
+          },
+        });
+
         setStyleReadyVersion((v) => v + 1);
       });
 
@@ -1387,6 +1511,11 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       if (villagePolySrc) {
         villagePolySrc.setData(villagePolygonsGeoJson as unknown as GeoJSON.FeatureCollection);
       }
+
+      const arcsSrc = map.getSource("lineage-arcs") as GeoJSONSource | undefined;
+      if (arcsSrc) {
+        arcsSrc.setData(lineageArcsGeoJson as unknown as GeoJSON.FeatureCollection);
+      }
     }, [
       styleReadyVersion,
       territories,
@@ -1397,6 +1526,7 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       notablePolygonsGeoJson,
       villageGeoJson,
       villagePolygonsGeoJson,
+      lineageArcsGeoJson,
     ]);
 
     // Toggle Plantations, Notable & Villages layer visibility independently
@@ -1844,6 +1974,11 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
           });
         }
       },
+      flyToView(center, zoom) {
+        const map = mapRef.current;
+        if (!map) return;
+        map.flyTo({ center, zoom, duration: 800 });
+      },
       fitToFeatures(estates, terrs) {
         const map = mapRef.current;
         if (!map) return;
@@ -2132,6 +2267,18 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
         )}
 
         <div className="map-bottom-bar">
+          {dataset === "guyana" && (
+            <TimelineDock
+              useTimeline={useSnapshotYear}
+              activeYear={snapshotYear}
+              activeCorridor={activeCorridor}
+              lineageEvents={lineageEvents}
+              onSetTimeline={onSetTimeline}
+              onSelectCorridor={onSelectCorridor}
+              onSelectEstateByPcode={onSelectEstateByPcode}
+            />
+          )}
+
           <div className="map-legend" aria-label="Map legend">
             {showPlantations &&
               (colorBy === "estate_type"
@@ -2180,6 +2327,11 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
             {showNotable && dataset === "guyana" && (
               <span className="legend-entry">
                 <span className="layer-dot notable" /> Notable Plantations
+              </span>
+            )}
+            {useSnapshotYear && dataset === "guyana" && (
+              <span className="legend-entry">
+                <span className="stroke-swatch amalg" /> Reconstructed Amalgamation
               </span>
             )}
             {showVillages && dataset === "guyana" && (
