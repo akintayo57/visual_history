@@ -276,12 +276,22 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
     const [zoomLevel, setZoomLevel] = useState(6.6);
     const [cursorCoords, setCursorCoords] = useState("6.801° N, 58.155° W");
 
-    // Independent layer visibility toggles
-    const [showPlantations, setShowPlantations] = useState(true);
-    const [showNotable, setShowNotable] = useState(false);
+    // Independent layer visibility toggles (Notable Plantations is default on Guyana)
+    const [showPlantations, setShowPlantations] = useState(dataset !== "guyana");
+    const [showNotable, setShowNotable] = useState(dataset === "guyana");
     const [showRegions, setShowRegions] = useState(false);
     const [showTowns, setShowTowns] = useState(false);
     const [showWards, setShowWards] = useState(false);
+
+    // Keep Spec Seed visible when switching datasets, and default Guyana to Notable
+    useEffect(() => {
+      if (dataset === "sample") {
+        setShowPlantations(true);
+      } else {
+        setShowNotable(true);
+        setShowPlantations(false);
+      }
+    }, [dataset]);
 
     const [regionsFc, setRegionsFc] = useState<GeoJSON.FeatureCollection | null>(null);
     const [municipalities, setMunicipalities] = useState<MunicipalityFeature[]>([]);
@@ -1532,6 +1542,9 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
       flyToEstate(estate, footprint) {
         const map = mapRef.current;
         if (!map) return;
+        if (dataset !== "guyana" || !NOTABLE_ESTATE_MAP.has(estate.properties.estate_pcode)) {
+          setShowPlantations(true);
+        }
         if (footprint) {
           const b = computeGeometryBounds(footprint.geometry);
           if (b) {

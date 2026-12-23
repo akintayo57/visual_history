@@ -1,7 +1,7 @@
 # Visual History — CARICOM Historical Atlas TODO
 
 ## Up Next
-- [ ] **Georeference remaining `unlocated` Guyana estates** — Match the 606 unlocated early-gazette & Berbice/Demerara/Essequibo estates against 1798/1834/1860 colonial charts to expand Layer C footprint coverage beyond 36.9%.
+- [ ] **Georeference remaining `unlocated` Guyana estates** — Match the remaining 582 unlocated early-gazette & Berbice/Demerara/Essequibo estates against 1798/1834/1860 colonial charts to expand Layer C footprint coverage beyond 38.4% (531 footprints).
 
 ## Backlog — Volume I: Guyana
 - [ ] **Historical locations & heritage pins** — Plot forts (Fort Kyk-Over-Al, Fort Zeelandia, Fort Nassau), 1763 Berbice Uprising sites, 1834/1842 Village Movement sites, and historic monuments.
@@ -15,6 +15,7 @@
 ## Completed
 - [x] Create public GitHub repository `akintayo57/visual_history` and enable GitHub Pages (`https://akintayo57.github.io/visual_history/`).
 - [x] Add exact WGS84 GeoJSON borders for Guyana's 10 Administrative Regions, 3 Historic Counties (`Essequibo`, `Demerara`, `Berbice`), and 10 Official Municipalities.
-- [x] **Refactor to Historical Plantation Spatial Registry & Web Map spec** — Decoupled Layers A–D (`schema/models.py` + JSON Schemas), reproducible Python pipeline (`pipeline/ingest.py`, `validate.py`, `export.py`), 2-territory / 10-estate synthetic seed (`data/sample/`), React + TypeScript + MapLibre GL JS progressive-zoom frontend, and 1,382 verified Guyana estates (776 located, 510 `MultiPolygon` footprints).
+- [x] **Refactor to Historical Plantation Spatial Registry & Web Map spec** — Decoupled Layers A–D (`schema/models.py` + JSON Schemas), reproducible Python pipeline (`pipeline/ingest.py`, `validate.py`, `export.py`), 2-territory / 10-estate synthetic seed (`data/sample/`), React + TypeScript + MapLibre GL JS progressive-zoom frontend, and 1,382 verified Guyana estates (800 located, 531 `MultiPolygon` footprints).
 - [x] **Shareable Deep Links (URL State)** — Persist active dataset and selected `estate_pcode` in URL hash (`#guyana/GY-DEM-E0...`).
-- [x] **Add neighbourhoods, wards, and districts within Guyana's 10 towns and cities** — Built reproducible [pipeline/build_municipal_wards.py](pipeline/build_municipal_wards.py) exporting 147 exact `EPSG:4326` MultiPolygon subdivisions across Georgetown (61), Linden (31), New Amsterdam (12), Anna Regina (8), Bartica (8), Corriverton (7), Rose Hall (7), Mabaruma (6), Lethem (6), and Mahdia (1), integrated as a zoom-responsive `Towns & Wards` layer with a 10-town quick-jump strip and interactive Ward Inspector Card.
+- [x] **Add neighbourhoods, wards, and districts within Guyana's 10 towns and cities** — Built reproducible [pipeline/build_municipal_wards.py](pipeline/build_municipal_wards.py) exporting 147 exact `EPSG:4326` MultiPolygon subdivisions across all 10 towns and cities with a 10-town quick-jump strip and interactive Ward Inspector Card.
+- [x] **Disambiguate plantations vs. civic layers & complete 44/44 Notable Plantation polygons** — Split controls into independent `Plantations`, `Notable (44)` (default), `Regions`, `Towns`, and `Wards` layers with hatched footprints vs. outline-only ALL-CAPS wards, era-tagged tooltips, two-way Plantation ↔ Ward links, and validated polygons for all 44 notable Guyana plantations.
