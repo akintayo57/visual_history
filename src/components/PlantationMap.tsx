@@ -6,6 +6,7 @@ import {
   GEOCODE_CONFIDENCE_META,
   TERRITORY_COLORS,
 } from "../constants/styles";
+import { createPopupCard, joinPopupParts } from "../utils/popupCard";
 import { findEstatesInsideWard } from "../utils/spatial";
 import {
   buildLineageArcsGeoJson,
@@ -757,15 +758,17 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
         map.getCanvas().style.cursor = "pointer";
         const f = e.features?.[0];
         if (!f || f.geometry.type !== "Point") return;
-        const p = f.properties;
-        const ens = p.enslaved_count ? ` · ${p.enslaved_count} enslaved` : "";
+        const p = f.properties ?? {};
+        const ens = p.enslaved_count ? `${p.enslaved_count} enslaved` : null;
         popup
           .setLngLat(f.geometry.coordinates as [number, number])
-          .setHTML(
-            `<div class="maplibre-popup-card">` +
-              `<span class="popup-era notable">Notable Plantation</span><br/>` +
-              `<strong>${p.name}</strong><br/>` +
-              `<span>${p.estate_pcode} · ${p.estate_type}${ens}</span></div>`
+          .setDOMContent(
+            createPopupCard({
+              eraClass: "notable",
+              badgeText: "Notable Plantation",
+              title: p.name != null ? String(p.name) : "",
+              subtitle: joinPopupParts([p.estate_pcode, p.estate_type, ens]),
+            })
           )
           .addTo(map);
       });
@@ -778,18 +781,25 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
         map.getCanvas().style.cursor = "pointer";
         const f = e.features?.[0];
         if (!f || f.geometry.type !== "Point") return;
-        const p = f.properties;
-        const yr = p.village_purchase_year ? ` (${p.village_purchase_year})` : " (1860 Census)";
-        const price = p.village_purchase_price ? ` · ${p.village_purchase_price}` : "";
+        const p = f.properties ?? {};
+        const name = p.name != null ? String(p.name) : "";
+        const yr = p.village_purchase_year ? `(${p.village_purchase_year})` : "(1860 Census)";
+        const title = name ? `${name} ${yr}` : yr;
         const former =
-          p.former_name && p.former_name !== p.name ? ` · fmr. ${p.former_name}` : "";
+          p.former_name && p.former_name !== p.name ? `fmr. ${p.former_name}` : null;
         popup
           .setLngLat(f.geometry.coordinates as [number, number])
-          .setHTML(
-            `<div class="maplibre-popup-card">` +
-              `<span class="popup-era village">Free Village · Village Movement</span><br/>` +
-              `<strong>${p.name}${yr}</strong><br/>` +
-              `<span>${p.village_pcode || p.estate_pcode}${price}${former}</span></div>`
+          .setDOMContent(
+            createPopupCard({
+              eraClass: "village",
+              badgeText: "Free Village · Village Movement",
+              title,
+              subtitle: joinPopupParts([
+                p.village_pcode || p.estate_pcode,
+                p.village_purchase_price,
+                former,
+              ]),
+            })
           )
           .addTo(map);
       });
@@ -802,15 +812,17 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
         map.getCanvas().style.cursor = "pointer";
         const f = e.features?.[0];
         if (!f || f.geometry.type !== "Point") return;
-        const p = f.properties;
-        const ens = p.enslaved_count ? ` · ${p.enslaved_count} enslaved` : "";
+        const p = f.properties ?? {};
+        const ens = p.enslaved_count ? `${p.enslaved_count} enslaved` : null;
         popup
           .setLngLat(f.geometry.coordinates as [number, number])
-          .setHTML(
-            `<div class="maplibre-popup-card">` +
-              `<span class="popup-era plantation">Historical Plantation</span><br/>` +
-              `<strong>${p.name}</strong><br/>` +
-              `<span>${p.estate_pcode} · ${p.estate_type}${ens}</span></div>`
+          .setDOMContent(
+            createPopupCard({
+              eraClass: "plantation",
+              badgeText: "Historical Plantation",
+              title: p.name != null ? String(p.name) : "",
+              subtitle: joinPopupParts([p.estate_pcode, p.estate_type, ens]),
+            })
           )
           .addTo(map);
       });
@@ -834,17 +846,23 @@ export const PlantationMap = React.forwardRef<PlantationMapHandle, PlantationMap
         const p = e.features?.[0]?.properties;
         if (!p) return;
         setHoveredWardId(String(p.ward_id ?? ""));
-        const popNote = p.population_2012
-          ? ` · Pop. ${Number(p.population_2012).toLocaleString()}`
-          : "";
-        const areaNote = p.area_hectares ? ` · ${Number(p.area_hectares).toLocaleString()} ha` : "";
+        const popNum =
+          p.population_2012 != null && p.population_2012 !== "" ? Number(p.population_2012) : NaN;
+        const popNote =
+          Number.isFinite(popNum) && popNum !== 0 ? `Pop. ${popNum.toLocaleString()}` : null;
+        const areaNum =
+          p.area_hectares != null && p.area_hectares !== "" ? Number(p.area_hectares) : NaN;
+        const areaNote =
+          Number.isFinite(areaNum) && areaNum !== 0 ? `${areaNum.toLocaleString()} ha` : null;
         popup
           .setLngLat(e.lngLat)
-          .setHTML(
-            `<div class="maplibre-popup-card">` +
-              `<span class="popup-era ward">Modern Ward · ${p.municipality_name}</span><br/>` +
-              `<strong>${p.name}</strong><br/>` +
-              `<span>${p.subdivision_type}${areaNote}${popNote}</span></div>`
+          .setDOMContent(
+            createPopupCard({
+              eraClass: "ward",
+              badgeText: joinPopupParts(["Modern Ward", p.municipality_name]),
+              title: p.name != null ? String(p.name) : "",
+              subtitle: joinPopupParts([p.subdivision_type, areaNote, popNote]),
+            })
           )
           .addTo(map);
       });
