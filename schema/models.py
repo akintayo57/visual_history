@@ -8,6 +8,7 @@ from __future__ import annotations
 from enum import Enum
 from pathlib import Path
 from typing import Literal, Optional
+from urllib.parse import urlparse
 import json
 
 from pydantic import BaseModel, Field, field_validator
@@ -202,6 +203,17 @@ class ArchivalSource(BaseModel):
     repository: str = Field(..., min_length=1)
     url: Optional[str] = None
     citation_text: str = Field(..., min_length=1)
+
+    @field_validator("url")
+    @classmethod
+    def check_http_url(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        parsed = urlparse(cleaned)
+        if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+            raise ValueError(f"ArchivalSource.url must be a valid http:// or https:// URL: {v!r}")
+        return cleaned
 
 
 # ---------------------------------------------------------------------------

@@ -54,6 +54,21 @@ const RECON_LABELS: Record<ReconstructionMethod, { label: string; cls: string }>
   approximate_buffer: { label: "Indicative Upriver Buffer", cls: "buffer" },
 };
 
+export function toSafeHttpUrl(raw?: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.href;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export const EstateDetailDrawer: React.FC<EstateDetailDrawerProps> = ({
   estate,
   footprint,
@@ -396,25 +411,28 @@ export const EstateDetailDrawer: React.FC<EstateDetailDrawerProps> = ({
             Linked Archival Sources ({resolvedSources.length})
           </h3>
           <ul className="source-list">
-            {resolvedSources.map((src) => (
-              <li key={src.source_id}>
-                {src.url ? (
-                  <a
-                    className="source-link"
-                    href={src.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {src.title}
-                  </a>
-                ) : (
-                  <strong>{src.title}</strong>
-                )}
-                <span className="source-repo">
-                  {src.repository} · <span className="mono">{src.source_id}</span>
-                </span>
-              </li>
-            ))}
+            {resolvedSources.map((src) => {
+              const safeUrl = toSafeHttpUrl(src.url);
+              return (
+                <li key={src.source_id}>
+                  {safeUrl ? (
+                    <a
+                      className="source-link"
+                      href={safeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {src.title}
+                    </a>
+                  ) : (
+                    <strong>{src.title}</strong>
+                  )}
+                  <span className="source-repo">
+                    {src.repository} · <span className="mono">{src.source_id}</span>
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </div>
